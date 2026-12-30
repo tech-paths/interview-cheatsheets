@@ -1,7 +1,7 @@
 # How the Internet Works — HTTP, TCP/IP
 
 > Every web request travels through multiple layers of protocols. Understanding this makes you a better developer and helps you debug network issues.
-> **Topic:** Cloud & DevOps · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/how-internet-works)**
+> **Topic:** Cloud & DevOps · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/how-internet-works)**
 
 ## What Happens When You Type a URL
 
@@ -224,14 +224,40 @@ This is why CDNs exist — serve content from the nearest edge node to minimize 
 
 ---
 
+## Connection Reuse: Keep-Alive & TLS Resumption
+
+Opening a brand-new TCP + TLS connection for every single image or API request wastes 2–3 extra round trips before sending a single byte of data. Modern web stacks cut this dramatically with:
+
+- **HTTP Keep-Alive / HTTP/2 multiplexing:** Reuses one persistent TCP connection across dozens of requests — avoiding repeated slow-start ramp-up.
+- **TLS 1.3 (1-RTT & 0-RTT resumption):** Cuts the encryption handshake from 2 round trips down to 1 (or 0 for returning clients).
+- **Edge termination via [CDN](/blog/cdn-explained):** Ends TCP/TLS close to the user (e.g., 5 ms away instead of 150 ms away), keeping the slow cross-ocean hop on warm, pooled connections.
+
+---
+
+## Debugging Slow or Failing Web Requests (Checklist)
+
+When a production endpoint feels slow or returns errors, trace the stack top-down in Chrome DevTools (`Network` → `Timing`) or `curl -w`:
+
+| Symptom / Status | Likely Layer | First Thing to Check |
+|---|---|---|
+| High **DNS Lookup** time | [DNS](/blog/dns-explained) | Low TTL, slow recursive resolver, or misconfigured CNAME chain |
+| High **Initial Connection / SSL** | TCP / TLS | Missing keep-alive, server far from user (add a [CDN](/blog/cdn-explained)), expired/incomplete cert chain |
+| High **TTFB (Waiting)** | Server / DB | Slow database query, missing cache, or CPU saturation at origin |
+| **`502 Bad Gateway`** | Reverse proxy / LB | Upstream app crashed or refused connection on port |
+| **`504 Gateway Timeout`** | Origin / Downstream | Upstream hung past the [load balancer](/blog/load-balancing) timeout |
+| **`429 Too Many Requests`** | Edge / App | Client hit [rate limiting](/blog/rate-limiting) quotas |
+| **CORS error in browser** | HTTP headers | Server omitted `Access-Control-Allow-Origin` (not a TCP/DNS outage!) |
+
+---
+
 ## Key Takeaway
 
-- Every request: DNS lookup → TCP handshake → TLS handshake → HTTP request → response
-- **IP** routes packets across networks
-- **TCP** ensures reliable, ordered delivery
-- **HTTP** is the application protocol for web communication
-- **HTTPS** = HTTP + TLS encryption — always use it
-- **HTTP/2** multiplexes multiple requests over one connection — much faster than HTTP/1.1
+- Every fresh HTTPS request: [DNS](/blog/dns-explained) lookup → TCP 3-way handshake → TLS handshake → HTTP request → response.
+- **IP** routes packets; **TCP** guarantees ordered reliability (while **UDP** favors speed for video/gaming/DNS).
+- **HTTP/2 & HTTP/3** eliminate head-of-line blocking and reuse connections to slash [latency](/blog/latency-vs-throughput).
+- Always run **HTTPS (TLS 1.3)** and check the **Timing** waterfall (`DNS` vs `SSL` vs `TTFB`) before blaming your code for a slow page.
+
+**Continue learning:** Deepen each layer with [DNS Explained](/blog/dns-explained), [CDN Explained](/blog/cdn-explained), [Load Balancing](/blog/load-balancing), [Latency vs Throughput](/blog/latency-vs-throughput), [Rate Limiting](/blog/rate-limiting), and [Availability & Reliability](/blog/availability-and-reliability).
 
 ---
 

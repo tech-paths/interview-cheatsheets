@@ -1,7 +1,7 @@
 # Big O Notation Explained: Time and Space Complexity for Coding Interviews
 
 > Master Big O notation for your next DSA interview. Learn how to calculate time and space complexity with clear examples of O(1), O(n), O(n²), and O(log n).
-> **Topic:** DSA · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/big-o-notation)**
+> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/big-o-notation)**
 
 ## What is Big O Notation?
 
@@ -175,23 +175,63 @@ public List<Integer> doubleList(int[] arr) {
 
 ---
 
+## Amortized, Average & Best-Case Complexity
+
+Interviewers almost always ask for **worst-case** Big O, yet three related terms show up constantly:
+
+- **Best case (Ω):** Input is already ideal (e.g., linear search hits index `0` → O(1)).
+- **Average case (Θ):** Expected cost over typical inputs (e.g., Hash Table lookup → O(1), QuickSort → O(n log n)).
+- **Amortized:** Occasional expensive steps averaged across a sequence of cheap ones. Appending to a Java `ArrayList` normally takes O(1), occasionally copies the entire backing array in O(n) when full, and **averages to O(1) amortized per append** because capacity doubles each time.
+
+---
+
+## Real-World Input Size Cheat Sheet (Interview Rule of Thumb)
+
+As a rough estimate, a typical interview judge executes **~10⁷ to 10⁸ simple operations per second**. Use the problem constraint `n` to reverse-engineer the target complexity before coding:
+
+| Input constraint `n` | Target Big O | Typical Algorithm / Pattern |
+|---|---|---|
+| `n <= 20` | O(2ⁿ) or O(n!) | Backtracking, brute-force subsets/permutations |
+| `n <= 500` | O(n³) | Floyd-Warshall, 3-loop DP |
+| `n <= 5,000` | O(n²) | Nested loops, simple DP |
+| `n <= 200,000` | O(n log n) | Sorting, heap, divide & conquer |
+| `n <= 1,000,000` | O(n) | Hash map, two pointers, sliding window |
+| `n <= 10⁹` or higher | O(log n) or O(1) | [Binary search](/blog/binary-search), math formula |
+
+---
+
+## Common Complexity Traps in Interviews
+
+1. **Hidden string concatenation loops:** In Java, `s += ch` inside a loop copies the entire immutable `String` every iteration — turning what looks like O(n) into **O(n²)**. Use `StringBuilder` to keep it O(n).
+2. **Forgetting recursion stack space:** A recursive function with zero extra lists still consumes **O(depth)** call-stack space. Balanced trees use O(log n); skewed trees or naive linear [recursion](/blog/recursion) use O(n).
+3. **Treating `Arrays.sort()` as O(1) space:** Sorting uses extra stack/buffer memory — O(log n) to O(n) depending on algorithm and object vs primitive arrays. See [Sorting Algorithms](/blog/sorting-algorithms).
+4. **Assuming `list.contains()` or `remove(0)` is free:** On an `ArrayList`, both scan/shift elements in **O(n)**. Put a `contains()` inside a loop and you silently wrote O(n²); swap in a `HashSet` (see [Hash Tables](/blog/hash-tables)) for O(1) average lookup.
+5. **Saying "O(n) space" without clarifying output vs auxiliary space:** Always separate the required return array from the extra data structures you allocate — interviewers notice this precision immediately.
+6. **Misreading nested loops with dependent bounds:** `for (i = 0..n) for (j = i+1..n)` still runs `n(n-1)/2` steps → **O(n²)**. Conversely, a sliding window or two-pointer `while` loop nested inside a `for` loop where each index moves forward once is **O(n)** total.
+
+---
+
 ## Cheat Sheet
 
-| Operation | Array | Linked List | Hash Table | BST |
+| Operation | Array | Linked List | Hash Table | Balanced BST |
 |---|---|---|---|---|
-| Access | O(1) | O(n) | O(1) | O(log n) |
-| Search | O(n) | O(n) | O(1) | O(log n) |
-| Insert | O(n) | O(1) | O(1) | O(log n) |
-| Delete | O(n) | O(1) | O(1) | O(log n) |
+| Access | O(1) | O(n) | O(1) avg | O(log n) |
+| Search | O(n) | O(n) | O(1) avg | O(log n) |
+| Insert | O(n) | O(1) at head/ref | O(1) avg | O(log n) |
+| Delete | O(n) | O(1) with ref | O(1) avg | O(log n) |
+
+*(Note: An **unbalanced** BST degrades to O(n) — always mention "balanced" in interviews.)*
 
 ---
 
 ## Key Takeaway
 
-- Big O describes growth rate, not exact time
-- Always aim for O(1) or O(log n) where possible
-- O(n²) is usually a red flag — look for a better approach
-- Space and time complexity are often trade-offs
+- Big O describes **growth rate**, not exact milliseconds — drop constants and lower-order terms.
+- Always check **input constraints** first; `n = 10⁵` immediately rules out O(n²).
+- Don't forget **hidden costs** like string concatenation, `remove(0)`, and recursion stack depth.
+- Space and time are almost always a trade-off — [Hash Tables](/blog/hash-tables) and [Dynamic Programming](/blog/dynamic-programming) spend O(n) memory to kill repeated work.
+
+**Continue learning:** Compare core structures in [Arrays](/blog/arrays), [Linked Lists](/blog/linked-lists), and [Hash Tables](/blog/hash-tables), or browse the full prep maps in [Top Data Structures for Interviews](/blog/top-data-structures-interviews) and [Coding Interview Algorithms Guide](/blog/coding-interview-algorithms-guide).
 
 ---
 

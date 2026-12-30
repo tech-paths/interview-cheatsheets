@@ -1,7 +1,7 @@
 # AWS Core Services Overview
 
 > AWS has 200+ services but you only need to know about 15 to build most applications. Here's the essential map of AWS.
-> **Topic:** Cloud & DevOps · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/aws-core-services)**
+> **Topic:** Cloud & DevOps · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/aws-core-services)**
 
 ## Why AWS?
 
@@ -259,22 +259,53 @@ Users → Route53 (DNS)
 
 ---
 
+## VPC Security Essentials: Security Groups vs NACLs
+
+A classic cloud interview question is how AWS firewalls protect resources inside a VPC:
+
+| Feature | Security Group (SG) | Network ACL (NACL) |
+|---|---|---|
+| Scope | Instance / ENI level (EC2, RDS, ALB) | Entire Subnet level |
+| Statefulness | **Stateful** (return traffic auto-allowed) | **Stateless** (must allow inbound + outbound) |
+| Rules | Allow rules only | Both Allow and Deny rules |
+| Best use | Restrict DB port `5432` to *app SG only* | Block known bad IP ranges at subnet edge |
+
+**Golden rule:** Put databases (`RDS`, `ElastiCache`) strictly in **private subnets** with zero public IP — reachable only from your application Security Group, never the open internet.
+
+---
+
+## Common AWS Billing & Security Mistakes
+
+1. **Surprise NAT Gateway & egress bills:** Processing high-volume S3 traffic *through* a NAT Gateway incurs per-GB charges on top of egress. Add a free **S3 VPC Gateway Endpoint** so internal traffic never touches the NAT Gateway.
+2. **Leaving unattached EBS volumes or idle EC2/RDS running:** Stopped EC2 instances stop billing compute, *not* attached EBS disks or Elastic IPs. Tag environments (`dev`, `prod`) and automate night/weekend shutdowns.
+3. **Public S3 buckets & missing lifecycle rules:** Keep **Block Public Access** enabled by default (serve public assets via CloudFront + OAC) and add lifecycle rules to expire old logs/backups to **S3 Glacier** automatically.
+4. **Using root account access keys for apps:** Always lock the root account with MFA and grant apps short-lived **IAM Roles** (least privilege) instead of hardcoded access keys.
+5. **Skipping billing alarms:** On day one of any AWS account, configure a **CloudWatch / Budgets alert** (e.g., at \$10 and \$50/month) so runaway loops or misconfigured NATs never create a shock invoice.
+
+---
+
+## Where to Go Next on AWS
+
+Once you're comfortable with the core 10 services, the next high-leverage building blocks are **SQS / SNS** (decoupled queues & pub/sub — see [Message Queues & Event-Driven Architecture](/blog/message-queues-event-driven)), **API Gateway** (managed throttling & auth), and **Infrastructure as Code** (**Terraform** or **AWS CDK**) so every VPC, IAM policy, and RDS database is version-controlled instead of clicked together in the console.
+
+---
+
 ## Key Takeaway
 
 | Service | What it does |
 |---|---|
-| EC2 | Virtual machines |
-| Lambda | Serverless functions |
-| S3 | File/object storage |
-| RDS | Managed relational DB |
-| DynamoDB | Managed NoSQL DB |
-| VPC | Private network |
-| CloudFront | CDN |
-| Route53 | DNS |
-| IAM | Access control |
-| CloudWatch | Monitoring and logs |
+| EC2 | Virtual machines (IaaS) |
+| Lambda | Serverless functions (FaaS) |
+| ECS / EKS | Managed [Docker](/blog/docker-explained) & [Kubernetes](/blog/kubernetes-explained) |
+| S3 | Durable object storage |
+| RDS / DynamoDB | Managed relational & NoSQL DBs |
+| VPC | Isolated private network |
+| CloudFront | Global [CDN](/blog/cdn-explained) |
+| Route 53 | Managed [DNS](/blog/dns-explained) |
+| IAM | Least-privilege access control |
+| CloudWatch | Monitoring, logs, and billing alerts |
 
-Start with these 10 — they cover 90% of what you'll need.
+Start with these core services, enforce private subnets + IAM Roles + billing alarms early, and pair this guide with [What is Cloud Computing?](/blog/what-is-cloud-computing), [IaaS vs PaaS vs SaaS](/blog/iaas-paas-saas), and [Load Balancing](/blog/load-balancing).
 
 ---
 

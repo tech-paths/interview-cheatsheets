@@ -1,11 +1,11 @@
 # Caching Strategies — Where and How to Cache
 
 > Caching is the single most effective way to improve system performance. Learn the strategies, patterns, and trade-offs you need to know.
-> **Topic:** System Design · **Read time:** 3 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/caching-strategies)**
+> **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/caching-strategies)**
 
 ## Why Cache?
 
-Every layer of a system has a speed hierarchy:
+Every layer of a computing stack sits on a steep latency cliff — crossing from RAM to disk or across a data center adds orders of magnitude more delay:
 
 
 ```mermaid
@@ -24,13 +24,45 @@ graph LR
 ```
 
 
-Caching stores expensive results in a faster layer. A DB query taking 10ms served from Redis takes ~0.1ms — **100x faster**.
+Caching keeps expensive results in a faster layer. Serving a `20 ms` SQL join out of Redis in `0.2 ms` is **100× faster** — freeing your primary database to handle writes and cache misses ([Scalability](/blog/scalability-vertical-vs-horizontal)).
+
+**Cache Hit Ratio matters more than cache size:**
+If your cache hit rate jumps from `90%` to `99%`, database load doesn't improve by 9% — it drops by **10×** (misses fall from `10%` of requests to `1%`).
 
 ---
 
-## Cache-Aside (Lazy Loading)
+## Where to Cache Across the Stack
 
-The most common pattern. Application manages the cache explicitly.
+
+```mermaid
+graph TD
+    User[User Request] --> Browser[Browser Cache]
+    Browser --> CDN[CDN Edge]
+    CDN --> AppCache[App-level Cache]
+    AppCache --> Redis[Redis Distributed Cache]
+    Redis --> DB[(Database)]
+    style Browser fill:#dbeafe
+    style CDN fill:#d1fae5
+    style AppCache fill:#fef9c3
+    style Redis fill:#ede9fe
+    style DB fill:#fee2e2
+```
+
+
+| Cache Layer | Latency | What Belongs Here | Invalidation Difficulty |
+|---|---|---|---|
+| **Browser (`Cache-Control`)** | 0 ms (local) | JS/CSS bundles, fonts, static images | Hard (use content-hashed filenames) |
+| **CDN Edge** | 5–30 ms | Public pages, images, video, read-only APIs | Medium (purge APIs, short `s-maxage`) — see [CDN Explained](/blog/cdn-explained) |
+| **In-Process (App RAM)** | `<0.1 ms` | Small hot config, feature flags | Medium (per-instance drift unless short TTL) |
+| **Distributed (Redis/Memcached)** | 0.5–2 ms | User sessions, DB query results, rate limits | Easy (centralized keys & delete-on-write) |
+| **Database Buffer Pool** | 0.1–1 ms | Hot B-tree index pages & rows | Automatic ([Database Indexing](/blog/database-indexing)) |
+
+---
+
+## Core Read & Write Caching Patterns
+
+### 1. Cache-Aside (Lazy Loading)
+The default choice for most web apps. The application code explicitly reads and populates the cache:
 
 
 ```mermaid
@@ -51,11 +83,11 @@ sequenceDiagram
 ```
 
 
----
+- **Pros:** Only data that is actually requested gets cached; if Redis dies, the app still works (just slower).
+- **Cons:** First request always pays a cache miss penalty; stale data can linger until TTL expires or write invalidation runs.
 
-## Write-Through
-
-Every write goes to both cache and database simultaneously.
+### 2. Write-Through
+Every write goes to **both** the cache and the database synchronously before acknowledging success:
 
 
 ```mermaid
@@ -71,13 +103,11 @@ sequenceDiagram
 ```
 
 
-**Use when:** Read-heavy, can't tolerate stale data
+- **Pros:** Cache is never stale for freshly written items; great for read-after-write consistency.
+- **Cons:** Higher write latency (two synchronous hops) and caches data that may never be read unless paired with a TTL.
 
----
-
-## Write-Behind (Write-Back)
-
-Writes go to cache first, database updated asynchronously.
+### 3. Write-Behind (Write-Back)
+Writes hit the cache immediately and flush to the database asynchronously via a [message queue](/blog/message-queues-event-driven) or batcher:
 
 
 ```mermaid
@@ -93,11 +123,24 @@ sequenceDiagram
 ```
 
 
-**Use when:** Write-heavy, write latency matters
+- **Pros:** Blazing write throughput; absorbs bursty writes (like view counters, likes, or telemetry) and batches updates cleanly.
+- **Cons:** **Risk of data loss** if the cache node crashes before the async flush commits — never use for financial balances or orders.
+
+### 4. Read-Through & Refresh-Ahead
+- **Read-through:** The cache library itself fetches from the DB on miss, keeping app code minimal.
+- **Refresh-ahead:** A background worker refreshes very hot keys shortly *before* their TTL expires so users never hit a cold miss.
+
+| Pattern | Read Latency | Write Latency | Consistency | Risk of Data Loss |
+|---|---|---|---|---|
+| **Cache-Aside** | Miss pays DB cost | Fast (DB only) | Eventual (TTL / delete) | None |
+| **Write-Through** | Always fast | Slower (Cache + DB) | High | None |
+| **Write-Behind** | Always fast | Fastest (Cache only) | Eventual | Medium-High |
 
 ---
 
 ## Cache Eviction Policies
+
+Memory is finite and expensive, so every cache must decide what to drop when full:
 
 
 ```mermaid
@@ -114,10 +157,15 @@ graph TD
 ```
 
 
+- **LRU (Least Recently Used):** Safe general-purpose default — evicts whatever hasn't been touched longest (typically built with a hash map + doubly [linked list](/blog/linked-lists) for `O(1)` operations).
+- **LFU (Least Frequently Used):** Keeps evergreen viral items even during one-off bulk scans.
+- **TTL (Time To Live):** Mandatory safety net so stale keys eventually expire. Add **random jitter** (e.g. `3600s ± 300s`) so thousands of keys don't expire at the exact same second.
+
 ---
 
-## Cache Stampede Problem
+## 3 Production Failure Modes (Interview Favorites!)
 
+### 1. Cache Stampede (Thundering Herd)
 
 ```mermaid
 sequenceDiagram
@@ -137,37 +185,30 @@ sequenceDiagram
 ```
 
 
-**Fix:** Use a mutex — only one request fetches from DB, others wait.
+**Fixes:** Distributed mutex/singleflight lock (only 1 request rebuilds the key while others wait), probabilistic early expiration, or refresh-ahead.
+
+### 2. Cache Penetration (Missing Keys)
+Attackers or bugs request thousands of IDs that **never exist** (`user:-1`). Every call misses Redis and hammers the database.
+**Fixes:** Cache negative results (`null` with a short 60s TTL), validate input format early, or put a **Bloom filter** in front of the cache.
+
+### 3. Cache Avalanche & Hot Keys
+- **Avalanche:** Entire cache cluster restarts or expires simultaneously → jitter TTLs, replicate Redis, and apply [rate limiting](/blog/rate-limiting).
+- **Hot key:** One celebrity tweet or flash-sale item overwhelms a single shard even when you use [Consistent Hashing](/blog/consistent-hashing) → replicate that hot key across shards or keep a tiny 1–5s in-process local cache.
 
 ---
 
-## Where to Cache
+## Cache Invalidation Tip: Delete, Don't Update
 
-
-```mermaid
-graph TD
-    User[User Request] --> Browser[Browser Cache]
-    Browser --> CDN[CDN Edge]
-    CDN --> AppCache[App-level Cache]
-    AppCache --> Redis[Redis Distributed Cache]
-    Redis --> DB[(Database)]
-    style Browser fill:#dbeafe
-    style CDN fill:#d1fae5
-    style AppCache fill:#fef9c3
-    style Redis fill:#ede9fe
-    style DB fill:#fee2e2
-```
-
-
----
+On a write, **update the DB first, then `DEL` the cache key** rather than calling `SET`. Two concurrent updates racing to call `SET` can overwrite Redis with older data permanently; deleting simply forces the next read to reload the latest committed row cleanly.
 
 ## Key Takeaway
 
-- **Cache-aside** is the default — simple, resilient, widely used
-- Always set a **TTL** — unbounded caches grow forever
-- **Invalidate on write** for data that must be fresh
-- Watch for **cache stampede** on high-traffic systems
-- **Redis** is the industry standard for distributed caching
+- Start with **Cache-Aside + Redis + TTL with jitter**; it covers 80% of production workloads.
+- Pick **Write-Through** when freshness is strict and **Write-Behind** only for loss-tolerant high-write counters.
+- Watch the three classic failure modes — **stampede, penetration, and hot keys** — and you'll ace caching questions in any interview.
+- Know the golden rule of distributed caching: always plan how your cache behaves when it's **completely empty**.
+
+Next up: [Consistent Hashing](/blog/consistent-hashing), [CDN Explained](/blog/cdn-explained), and [Latency vs Throughput](/blog/latency-vs-throughput).
 
 ---
 

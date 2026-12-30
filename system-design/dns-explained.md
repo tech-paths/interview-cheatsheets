@@ -1,19 +1,23 @@
 # DNS — How Domain Name System Works
 
 > DNS is the phonebook of the internet. Understanding how it works is essential for system design — from latency to failover to global load balancing.
-> **Topic:** System Design · **Read time:** 3 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/dns-explained)**
+> **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/dns-explained)**
 
 ## What is DNS?
 
-DNS translates human-readable domain names into IP addresses.
+The **Domain Name System (DNS)** translates human-readable domain names into machine-routable IP addresses before a browser can open a TCP or TLS connection (see [How the Internet Works](/blog/how-internet-works)).
 
 ```
 techpaths.dev → DNS lookup → 76.76.21.21
 ```
 
+DNS is one of the oldest and largest **distributed, eventually consistent databases** on Earth — designed to favor availability and low latency over instant global updates (classic **AP** behavior under the [CAP Theorem](/blog/cap-theorem)).
+
 ---
 
 ## How DNS Resolution Works
+
+When you type a URL into a browser and hit Enter, the lookup cascades through a hierarchy of caches and servers:
 
 
 ```mermaid
@@ -35,24 +39,34 @@ sequenceDiagram
 ```
 
 
-This entire chain takes **20-120ms** on first lookup. Subsequent lookups are served from cache.
+**Where caching happens before a root lookup ever fires:**
+1. **Browser DNS cache** (usually 60s–minutes)
+2. **OS resolver cache** (`/etc/hosts` and local daemon)
+3. **Router / ISP or public recursive resolver** (`1.1.1.1`, `8.8.8.8`)
+4. **Root → TLD → Authoritative Name Servers** only on a cold miss
+
+A completely cold lookup takes **20–120 ms**; a cached lookup completes in **under 1 ms**. For deeper caching trade-offs, see [Caching Strategies](/blog/caching-strategies).
 
 ---
 
 ## DNS Record Types
 
-| Record | Purpose | Example |
-|---|---|---|
-| **A** | Domain → IPv4 | `techpaths.dev → 76.76.21.21` |
-| **AAAA** | Domain → IPv6 | `techpaths.dev → 2606::...` |
-| **CNAME** | Alias to another domain | `www → techpaths.dev` |
-| **MX** | Mail server | `→ mail.google.com` |
-| **TXT** | Verification, SPF, DKIM | `v=spf1 include:...` |
-| **NS** | Authoritative name servers | `→ ns1.cloudflare.com` |
+| Record | Purpose | Example | Interview Note |
+|---|---|---|---|
+| **A** | Domain → IPv4 address | `techpaths.dev → 76.76.21.21` | Most common web record |
+| **AAAA** | Domain → IPv6 address | `techpaths.dev → 2606:4700::...` | Modern dual-stack traffic |
+| **CNAME** | Alias one hostname to another | `www → techpaths.dev` | Cannot be placed directly on the apex/root domain in classic DNS |
+| **ALIAS / ANAME** | Flattened apex alias | `techpaths.dev → lb.example.net` | Provider-level workaround for root CNAME limits |
+| **MX** | Mail exchange servers | `→ mx.zoho.com` | Priority numbers control backup mail order |
+| **TXT** | Arbitrary verification & email security | `v=spf1 include:...` | Powers SPF, DKIM, DMARC, and domain ownership proofs |
+| **NS** | Authoritative name servers | `→ ns1.cloudflare.com` | Delegates zone control to your DNS provider |
+| **CAA** | Allowed TLS certificate issuers | `0 issue "letsencrypt.org"` | Prevents unauthorized certificate issuance |
 
 ---
 
 ## TTL and Propagation
+
+DNS "propagation" isn't servers pushing updates around the globe — it is simply **old cached records expiring** based on their **Time To Live (TTL)**.
 
 
 ```mermaid
@@ -70,11 +84,18 @@ sequenceDiagram
 ```
 
 
-**Before a migration:** Lower TTL to 60s a day before, make the change, then raise it back.
+**Zero-downtime migration playbook:**
+1. **24 hours before cutover:** Lower TTL from `3600s` (or `86400s`) down to `60s`.
+2. **During cutover:** Switch the A/CNAME record — almost all clients flip within ~1–2 minutes.
+3. **After stability:** Raise TTL back to `300s–3600s` to lower DNS query cost and improve cache hit rates ([Latency vs Throughput](/blog/latency-vs-throughput)).
+
+*(Gotcha: some corporate ISPs and older JVMs ignore very short TTLs and cache records longer anyway — keep old servers alive during migrations.)*
 
 ---
 
 ## GeoDNS — Global Load Balancing
+
+GeoDNS inspects the client/resolver IP geolocation and returns a different IP address depending on region, reducing cross-ocean latency dramatically:
 
 
 ```mermaid
@@ -92,9 +113,13 @@ graph TD
 ```
 
 
+**Pair GeoDNS with a [CDN](/blog/cdn-explained)** for static/edge assets and regional [load balancers](/blog/load-balancing) for dynamic APIs. Keep in mind that users on VPNs or distant recursive resolvers may occasionally map to a suboptimal region unless **EDNS Client Subnet (ECS)** is enabled.
+
 ---
 
 ## Anycast Routing
+
+Instead of returning different IPs per region, **Anycast** announces the **same IP address** from dozens of global Points of Presence (PoPs) via BGP. Internet routers automatically forward packets to the topologically closest healthy PoP.
 
 
 ```mermaid
@@ -107,11 +132,11 @@ graph LR
 ```
 
 
-Multiple servers share the same IP. Network routes each user to the nearest one.
+Anycast powers `1.1.1.1`, `8.8.8.8`, and major CDNs — giving automatic DDoS absorption and instant failover when a PoP goes offline, with **zero TTL wait**.
 
 ---
 
-## DNS Failover
+## DNS Failover & Why DNS Alone Isn't Enough
 
 
 ```mermaid
@@ -129,15 +154,32 @@ sequenceDiagram
 ```
 
 
+In interviews, call out both sides:
+- **Good:** DNS failover is cheap and effective for **regional disasters** (whole data center down).
+- **Limitation:** Because resolvers cache IPs until TTL expires, DNS failover is **too slow** (seconds to minutes) for single-server crashes. Pair it with an L4/L7 [load balancer](/blog/load-balancing) for fast intra-region failover ([Availability and Reliability](/blog/availability-and-reliability)).
+
 ---
+
+## Common DNS Security & Debugging Basics
+
+- **DNSSEC:** Cryptographically signs DNS records to prevent spoofing and cache poisoning.
+- **DoH / DoT (DNS over HTTPS / TLS):** Encrypts queries between clients and resolvers so intermediaries cannot snoop or tamper with lookups.
+- **Quick debugging commands:**
+  ```bash
+  dig techpaths.dev A +short          # verify resolved IP
+  dig techpaths.dev TXT +short        # verify SPF / domain verification records
+  dig +trace techpaths.dev            # inspect the full Root -> TLD -> Auth chain
+  ```
+- **What happens if DNS goes down?** Even with 100 healthy app servers running, your entire product appears completely unreachable — one of the most famous real-world outage causes (always use managed multi-PoP DNS).
 
 ## Key Takeaway
 
-- DNS resolution is a chain: Browser → Resolver → Root → TLD → Authoritative
-- **TTL** controls cache duration — lower TTL = faster propagation
-- **GeoDNS** routes users to nearest data center
-- **Anycast** routes to nearest server sharing the same IP
-- Use **Cloudflare** for DNS — fastest globally, free, DDoS protection included
+- DNS resolves names hierarchically: **Browser → Resolver → Root → TLD → Authoritative NS**.
+- **TTL** controls cache staleness — lower it before migrations, never after.
+- Use **GeoDNS** or **Anycast** for global routing, **CDN** for edge caching, and **load balancers** (not DNS alone) for sub-second server failover.
+- Know the essential record types (`A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, `CAA`) and how `dig` verifies them.
+
+Next up: [CDN Explained](/blog/cdn-explained), [Load Balancing](/blog/load-balancing), and [Scalability: Vertical vs Horizontal Scaling](/blog/scalability-vertical-vs-horizontal).
 
 ---
 

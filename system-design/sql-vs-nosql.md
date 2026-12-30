@@ -1,7 +1,7 @@
 # SQL vs NoSQL Databases: Which Should You Choose for System Design?
 
 > A complete guide to choosing between relational (SQL) and non-relational (NoSQL) databases. Compare ACID vs BASE, scaling strategies, and real-world database examples.
-> **Topic:** System Design · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/sql-vs-nosql)**
+> **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/sql-vs-nosql)**
 
 ## The Core Difference
 
@@ -170,17 +170,42 @@ Most large systems use multiple databases:
 
 ---
 
+## Scaling Patterns: How SQL & NoSQL Grow
+
+A common interview myth is "SQL can't scale." Modern teams push PostgreSQL to tens of thousands of QPS before ever touching sharding:
+
+| Scaling Lever | SQL (Postgres / MySQL) | NoSQL (DynamoDB / Cassandra) |
+|---|---|---|
+| **Indexes** | B-tree, GIN, partial indexes ([Database Indexing](/blog/database-indexing)) | Partition key + sort key; secondary indexes cost extra |
+| **Read scaling** | Read replicas + [Caching Strategies](/blog/caching-strategies) | Built-in multi-replica reads (tunable consistency) |
+| **Write scaling** | Vertical + partitioning / sharding | Horizontal by partition key via [Consistent Hashing](/blog/consistent-hashing) |
+| **Extreme scale** | Citus / Vitess / NewSQL (CockroachDB, Spanner) | Native multi-region distribution out of the box |
+
+---
+
+## Common Database Selection Mistakes
+
+1. **Picking MongoDB "to avoid schema migrations":** Schema flexibility never disappears — it just moves from the database into scattered `if (doc.oldField)` checks inside your application code.
+2. **Choosing NoSQL before defining query patterns:** In Cassandra or DynamoDB, you design tables **around exact queries** — ad-hoc filters or unexpected `GROUP BY` reports later can force expensive full-table scans or a complete data rewrite.
+3. **Storing unbounded arrays inside documents:** Embedding an ever-growing list of comments or orders inside one user document hits size limits (e.g., MongoDB's 16 MB BSON cap) and causes massive write amplification.
+4. **Overlooking relational JSONB:** PostgreSQL's `JSONB` (with GIN indexes) handles semi-structured metadata cleanly *inside* an [ACID](/blog/acid-vs-base) relational database — giving you both flexibility and joins when you only need flexible attributes on a few columns.
+5. **Forgetting the CAP trade-off:** Distributed NoSQL databases optimize for availability and partition tolerance — read [CAP Theorem](/blog/cap-theorem) before assuming replicas always return the latest write.
+
+---
+
 ## Key Takeaway
 
 | | SQL | NoSQL |
 |---|---|---|
-| Schema | Fixed | Flexible |
-| Transactions | ACID | Eventual (usually) |
-| Scaling | Vertical (mostly) | Horizontal |
-| Queries | Flexible (any JOIN) | Limited to access patterns |
-| Best for | Relational, transactional | Scale, flexibility, specific patterns |
+| Schema | Fixed (plus optional `JSONB`) | Flexible |
+| Transactions | [ACID](/blog/acid-vs-base) | BASE / eventual (usually) |
+| Scaling | Vertical + replicas + sharding | Horizontal by partition key |
+| Queries | Flexible (any JOIN) | Designed around access patterns |
+| Best for | Relational, transactional | Scale, flexibility, specialized patterns |
 
-**Default to SQL** (PostgreSQL) unless you have a specific reason not to. It handles most use cases well and is easier to reason about. Add NoSQL databases when you hit specific limitations.
+**Default to SQL** (PostgreSQL) unless you have a concrete access pattern, write-throughput bottleneck, or multi-region availability requirement. Add NoSQL stores intentionally as polyglot persistence when they solve a proven bottleneck.
+
+**Continue learning:** Deepen consistency models in [ACID vs BASE](/blog/acid-vs-base) and [CAP Theorem](/blog/cap-theorem), speed up queries with [Database Indexing](/blog/database-indexing) and [Database Replication](/blog/database-replication), and review partitioning in [Consistent Hashing](/blog/consistent-hashing) and [Introduction to System Design](/blog/introduction-to-system-design).
 
 ---
 

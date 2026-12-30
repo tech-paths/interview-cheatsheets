@@ -1,7 +1,7 @@
 # Arrays — The Foundation of Data Structures
 
 > Arrays are the most fundamental data structure. Master them and you'll solve 40% of coding interview problems.
-> **Topic:** DSA · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/arrays)**
+> **Topic:** DSA · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/arrays)**
 
 ## What is an Array?
 
@@ -211,12 +211,49 @@ public int maxSubarray(int[] arr) {
 
 ---
 
+## Why Arrays Are Faster Than Linked Lists in Practice (Cache Locality)
+
+On paper, iterating over an array and iterating over a [linked list](/blog/linked-lists) are both **O(n)**. In real hardware, arrays are dramatically faster because modern CPUs read memory in **64-byte cache lines**:
+
+- **Array:** Elements sit side by side, so reading `arr[0]` automatically preloads `arr[1]..arr[15]` into ultra-fast L1 CPU cache.
+- **Linked list:** Nodes are scattered across the heap — every `curr = curr.next` can trigger a **cache miss**, stalling the CPU while waiting for RAM.
+
+This is why `ArrayList` and `ArrayDeque` beat `LinkedList` for almost every real-world workload in Java.
+
+---
+
+## Common Array Interview Pitfalls
+
+1. **Off-by-one bounds errors:** Mixing inclusive (`right = arr.length - 1`) and exclusive (`right = arr.length`) indices leads to `ArrayIndexOutOfBoundsException` or skipped last elements. Pick one convention and stick to it throughout the function.
+2. **Forgetting empty or single-element arrays:** Guard `if (arr.length == 0)` before accessing `arr[0]` (as in Kadane's algorithm or `findMax`).
+3. **Modifying an array while iterating forward:** Removing elements shifts subsequent indices left, causing the loop to skip the element right after each removal. Either iterate **backward**, write in-place with a **slow/fast pointer**, or build a new list.
+4. **Integer overflow in prefix sums or subarray sums:** Summing `10⁵` elements up to `10⁹` exceeds Java's 32-bit `int` max (`~2.1 × 10⁹`). Use `long[]` for prefix sums when constraints allow large values.
+5. **Confusing subarray vs subsequence:** A **subarray** must be contiguous (think [Sliding Window](/blog/sliding-window) or prefix sum); a **subsequence** can skip elements (often DP or greedy).
+
+---
+
+## Choosing the Right Array Technique
+
+When an array question appears in an interview, use this quick decision trigger:
+
+- **Sorted array + pair/triplet search** → [Two Pointers](/blog/two-pointers) (`O(n)` instead of `O(n²)`)
+- **Sorted array + target or monotonic answer** → [Binary Search](/blog/binary-search) (`O(log n)`)
+- **Contiguous subarray with fixed/variable length** → [Sliding Window](/blog/sliding-window)
+- **Repeated sum queries on static array** → Prefix Sum (`O(n)` build, `O(1)` query)
+- **Unsorted lookup / complement / frequency count** → [Hash Tables](/blog/hash-tables)
+
+*(Note: Strings behave like immutable character arrays — apply these exact same patterns in [Strings](/blog/strings).)*
+
+---
+
 ## Key Takeaway
 
-- Arrays give O(1) access but O(n) insert/delete in the middle
-- **Two pointers** and **sliding window** solve most array problems
-- **Prefix sums** turn O(n) range queries into O(1)
-- When stuck on an array problem, ask: can I sort it first? Can I use two pointers?
+- Arrays deliver **O(1)** indexed access and unmatched **CPU cache locality**, at the cost of **O(n)** middle inserts/deletes.
+- Dynamic arrays double capacity when full — giving **O(1) amortized** append (review [Big-O Notation](/blog/big-o-notation)).
+- **[Two pointers](/blog/two-pointers)**, **[sliding window](/blog/sliding-window)**, and **prefix sums** unlock the majority of array interview questions.
+- Always check empty inputs, off-by-one boundaries, and `long` overflow for sum problems.
+
+**Continue learning:** Compare memory trade-offs in [Linked Lists](/blog/linked-lists), speed up lookups with [Hash Tables](/blog/hash-tables), or browse the complete prep roadmaps in [Top Data Structures for Interviews](/blog/top-data-structures-interviews) and [Coding Interview Algorithms Guide](/blog/coding-interview-algorithms-guide).
 
 ---
 

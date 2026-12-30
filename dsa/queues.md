@@ -1,7 +1,7 @@
 # Queues — FIFO, Deque and Priority Queue
 
 > Queues power BFS, task scheduling, and rate limiting. Learn the three types of queues and when to use each.
-> **Topic:** DSA · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/queues)**
+> **Topic:** DSA · **Read time:** 8 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/queues)**
 
 ## What is a Queue?
 
@@ -205,23 +205,103 @@ public int[] topKFrequent(int[] nums, int k) {
 
 ---
 
+## Circular Queue (Ring Buffer)
+
+When you build a bounded queue on top of a fixed-size array, naively shifting elements on every dequeue wastes O(n) time. A **circular queue** (ring buffer) wraps the `head` and `tail` pointers around using modulo arithmetic so both enqueue and dequeue stay **O(1)** with zero allocations and strong CPU cache locality.
+
+```java
+class CircularQueue {
+    private final int[] buffer;
+    private int head = 0;
+    private int tail = 0;
+    private int size = 0;
+
+    public CircularQueue(int capacity) {
+        this.buffer = new int[capacity];
+    }
+
+    public boolean enqueue(int val) {
+        if (size == buffer.length) return false; // queue is full
+        buffer[tail] = val;
+        tail = (tail + 1) % buffer.length;
+        size++;
+        return true;
+    }
+
+    public Integer dequeue() {
+        if (size == 0) return null;              // queue is empty
+        int val = buffer[head];
+        head = (head + 1) % buffer.length;
+        size--;
+        return val;
+    }
+
+    public boolean isFull() { return size == buffer.length; }
+    public boolean isEmpty() { return size == 0; }
+}
+```
+
+This is how Java's `ArrayDeque` works internally (it doubles the backing array only when full), and it is the backbone of network packet buffers, audio streaming pipelines, and high-throughput disruptors.
+
+---
+
+## Real-World System Design Uses
+
+Queues don't just live inside single-process algorithms — they decouple services at scale:
+
+- **Asynchronous job & message queues:** Producers push work (emails, video transcoding, webhooks) so HTTP handlers return fast while workers drain the backlog at a steady pace. See [Message Queues & Event-Driven Architecture](/blog/message-queues-event-driven) for Kafka, SQS, and dead-letter queues.
+- **Traffic shaping & rate limiting:** Sliding-window timestamp queues track recent request times per client to enforce quotas cleanly. Compare token bucket and sliding-window logs in [Rate Limiting](/blog/rate-limiting).
+- **Level-order scheduling & BFS:** Crawl frontiers, shortest-path routing on unweighted grids, and multi-source propagation ("rotting oranges", "walls and gates") all rely on strict FIFO order.
+- **Sliding window & streaming analytics:** Monotonic deques maintain rolling max/min metrics over event streams in O(1) amortized time per event. Pair this with [Sliding Window](/blog/sliding-window).
+- **Priority scheduling:** Alert triage, Dijkstra's shortest path, and K-way log merging rely on min/max heaps — dive deeper in [Heaps](/blog/heaps).
+
+---
+
+## BFS vs DFS — Why the Queue Matters
+
+Swapping a queue for a [stack](/blog/stacks) turns Breadth-First Search into Depth-First Search — completely changing traversal guarantees:
+
+| Dimension | BFS (Queue) | DFS (Stack / Recursion) |
+|---|---|---|
+| Exploration order | Level by level | Branch by branch |
+| Shortest path (unweighted) | Guaranteed | Not guaranteed |
+| Typical space complexity | O(width) — large on wide trees | O(height) — large on deep trees |
+| Classic interview cues | "minimum steps", "nearest", "level order" | "all paths", "cycle detection", "topological order" |
+
+Read [BFS and DFS](/blog/bfs-dfs) for side-by-side grid, tree, and graph templates.
+
+---
+
+## Common Java Queue Pitfalls
+
+1. **Forgetting `ArrayDeque` forbids `null`:** Calling `queue.offer(null)` throws `NullPointerException`. Use `LinkedList` only if you genuinely need `null` elements (rare in interviews — usually a sentinel or `Optional` is cleaner).
+2. **Mixing up throwing vs safe methods:** `add()`, `remove()`, and `element()` throw exceptions on full/empty queues; `offer()`, `poll()`, and `peek()` return `false` or `null`. Prefer `offer` / `poll` / `peek` so empty checks stay predictable.
+3. **Marking `visited` on `poll()` instead of `offer()`:** In BFS, if you wait until dequeue to mark a node visited, multiple neighbors can enqueue the same node before it is popped — causing exponential blowup on dense grids. Always mark `visited` **at enqueue time**.
+4. **Using `PriorityQueue.iterator()` expecting sorted order:** Iterating over a `PriorityQueue` traverses the heap array, not sorted order. Always drain it with `while (!pq.isEmpty()) pq.poll()`.
+5. **Forgetting integer overflow in comparators:** Avoid `(a, b) -> a - b` in `PriorityQueue` comparators when values can be negative; use `Integer.compare(a, b)` instead.
+
+---
+
 ## Queue Implementations Compared
 
 | Implementation | Enqueue | Dequeue | Use when |
 |---|---|---|---|
-| `ArrayDeque` | O(1) amortized | O(1) amortized | General purpose BFS |
+| `ArrayDeque` | O(1) amortized | O(1) amortized | General purpose BFS and deque |
 | `ArrayList` | O(1) amortized | O(n) | Never for queues |
-| `PriorityQueue` | O(log n) | O(log n) | Priority-based processing |
-| `ConcurrentLinkedQueue` | O(1) | O(1) | Thread-safe multi-threading |
+| `LinkedList` | O(1) | O(1) | Only if `null` elements are required |
+| `PriorityQueue` | O(log n) | O(log n) | Priority-based processing / Top K |
+| `ConcurrentLinkedQueue` | O(1) | O(1) | Lock-free thread-safe queues |
 
 ---
 
 ## Key Takeaway
 
-- Queue = FIFO, use `ArrayDeque` in Java
-- **BFS always uses a queue** — level-order traversal, shortest path
-- **Deque** solves sliding window problems efficiently
-- **Priority queue (heap)** for "top K" and greedy problems
+- Queue = FIFO, and **`ArrayDeque`** is the default choice in Java (backed by a resizing circular buffer).
+- **BFS always uses a queue** — mark nodes `visited` when enqueueing, not when dequeueing.
+- **Deque** unlocks O(n) sliding window max/min problems.
+- **Priority queue (heap)** powers "top K", merging sorted streams, and shortest-path greedy algorithms.
+
+**Continue learning:** Pair queues with [Stacks](/blog/stacks), practice level-order patterns in [BFS and DFS](/blog/bfs-dfs), master priority queues in [Heaps](/blog/heaps), or review the complete interview map in [Top Data Structures for Interviews](/blog/top-data-structures-interviews).
 
 ---
 

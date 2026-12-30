@@ -1,7 +1,7 @@
 # Sorting Algorithms — Bubble to Quick Sort
 
 > Every developer should understand sorting algorithms — not just to use them, but to understand the trade-offs that apply to all algorithm design.
-> **Topic:** DSA · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/sorting-algorithms)**
+> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/sorting-algorithms)**
 
 ## Why Learn Sorting Algorithms?
 
@@ -215,13 +215,45 @@ public void countingSort(int[] arr, int maxVal) {
 
 ---
 
+## Preventing Quick Sort's O(n²) Worst Case
+
+In the snippet above, always picking the **last element (`arr[high]`)** as the pivot degrades Quick Sort to **O(n²)** on already-sorted or reverse-sorted arrays — creating an unbalanced recursion tree of depth `n`. Production implementations avoid this with:
+
+- **Randomized pivot:** Swap a random element in `[low, high]` to `high` before partitioning (expected **O(n log n)** on any input).
+- **Median-of-three pivot:** Pick the median of `arr[low]`, `arr[mid]`, and `arr[high]`.
+- **Introsort:** Fall back to **Heap Sort** (see [Heaps](/blog/heaps)) if recursion depth exceeds `2 · log n`, guaranteeing strict O(n log n) worst case with zero extra heap memory.
+
+---
+
+## Sorting Larger Than RAM (External Merge Sort)
+
+How do you sort a **100 GB log file** on a machine with **4 GB of RAM**? You can't load it all into an array. Use **External Merge Sort**:
+
+1. Split the file into 2 GB chunks that fit comfortably in RAM.
+2. Sort each chunk in memory and write the sorted runs back to disk.
+3. Run a **K-way merge** using a min-[heap](/blog/heaps) that holds just one current record per chunk — streaming the final globally sorted file out cleanly.
+
+---
+
+## Common Interview Pitfalls
+
+1. **Integer overflow in custom comparators:** Writing `(a, b) -> a - b` breaks when `a = -2,000,000,000` and `b = 2,000,000,000` (wraps around!). Always use **`Integer.compare(a, b)`**.
+2. **Sorting when you only need Top K:** Full sort costs **O(n log n)**, whereas a min-[heap](/blog/heaps) of size `k` costs **O(n log k)** and QuickSelect finds the Kth element in **O(n) average** time.
+3. **Forgetting stability on multi-key sorts:** If you sort orders by `date` and then by `customerId`, only a **stable sort** (Merge Sort / Timsort) preserves the date ordering for equal customer IDs.
+4. **Ignoring sorting cost before [Binary Search](/blog/binary-search):** Sorting an unsorted array just to do a single lookup wastes O(n log n) — a plain linear scan takes O(n)!
+5. **Forgetting auxiliary space in Merge Sort:** Standard array Merge Sort allocates **O(n)** temporary buffer space, whereas on [linked lists](/blog/linked-lists) it runs cleanly without copying elements.
+
+---
+
 ## Key Takeaway
 
-- **Merge sort** — guaranteed O(n log n), stable, good for linked lists
-- **Quick sort** — fastest in practice, O(n log n) average, not stable
-- **Insertion sort** — best for small or nearly sorted arrays
-- **Built-in sort** — use it in production, it's already optimized
-- A **stable sort** preserves the relative order of equal elements — matters when sorting objects by multiple keys
+- **Merge sort** — guaranteed O(n log n), stable, O(n) extra space; ideal for linked lists and external sorting.
+- **Quick sort** — fastest in practice on [arrays](/blog/arrays) (cache-friendly), O(n log n) average with randomized/median-of-three pivot, unstable.
+- **Insertion sort** — fastest for tiny or nearly sorted inputs (used inside Timsort).
+- **Counting sort** — breaks the O(n log n) comparison lower bound in **O(n + k)** when integers live in a bounded range.
+- Review cost trade-offs in [Big-O Notation](/blog/big-o-notation) and divide-and-conquer templates in [Recursion](/blog/recursion).
+
+**Continue learning:** Pair sorting with [Binary Search](/blog/binary-search), master priority queues in [Heaps](/blog/heaps), compare contiguous vs pointer memory in [Arrays](/blog/arrays) and [Linked Lists](/blog/linked-lists), or see the full interview roadmap in [Coding Interview Algorithms Guide](/blog/coding-interview-algorithms-guide).
 
 ---
 

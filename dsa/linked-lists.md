@@ -1,7 +1,7 @@
 # Linked Lists — Singly and Doubly
 
 > Linked lists are the gateway to understanding pointers, dynamic memory, and how more complex data structures like stacks and queues are built.
-> **Topic:** DSA · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/linked-lists)**
+> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/linked-lists)**
 
 ## What is a Linked List?
 
@@ -243,12 +243,60 @@ class LRUCache<K, V> extends LinkedHashMap<K, V> {
 
 ---
 
+## The Dummy (Sentinel) Node Trick
+
+Most linked list bugs happen when modifying the **head** node (empty list, deleting the first element, merging two lists). Creating a throwaway **dummy node** before `head` eliminates every special case:
+
+```java
+public Node removeElements(Node head, int target) {
+    Node dummy = new Node(0);
+    dummy.next = head;
+    Node curr = dummy;
+
+    while (curr.next != null) {
+        if (curr.next.val == target) {
+            curr.next = curr.next.next;  // works even when deleting original head!
+        } else {
+            curr = curr.next;
+        }
+    }
+    return dummy.next;
+}
+```
+
+Use a dummy node by default for **merging sorted lists**, **removing the Nth node from the end**, **partitioning**, and **pairwise swapping**.
+
+---
+
+## Common Linked List Interview Pitfalls
+
+1. **Losing the rest of the list before rewiring:** In `reverse()`, if you set `curr.next = prev` before saving `Node nextNode = curr.next`, the remaining nodes vanish forever.
+2. **NullPointerException on `fast.next.next`:** In slow/fast [two-pointer](/blog/two-pointers) loops, always guard **both** `fast != null && fast.next != null` — checking only `fast != null` crashes on odd-length lists.
+3. **Forgetting to detach the old tail:** When splitting or rotating a list, remember to set the new tail's `next = null`, or you accidentally introduce an infinite cycle.
+4. **Assuming `O(1)` deletion means you don't need traversal:** Deleting a node *given its reference* in a doubly linked list is O(1), but finding that node by value first is still **O(n)**.
+5. **Recursive reversal stack overflow:** Reversing a linked list recursively is concise, yet uses **O(n)** call-stack space (see [Recursion](/blog/recursion)). Always default to the **iterative O(1)-space** `reverse()` in interviews.
+
+---
+
+## When Linked Lists Are Actually Used in Production
+
+Because of poor CPU cache locality compared to [arrays](/blog/arrays), you rarely store general collections in `java.util.LinkedList`. Instead, linked-list mechanics shine inside targeted designs:
+
+- **LRU & LFU Caches:** Hash map + doubly linked list gives **O(1)** `get`, `put`, and eviction (also the pattern behind interview classic *LRU Cache*). Compare lookup internals in [Hash Tables](/blog/hash-tables).
+- **OS & memory allocators:** Free lists and page tables chain non-contiguous blocks cheaply.
+- **Undo/redo & navigation chains:** Doubly linked pointers step backward and forward cleanly alongside [stacks](/blog/stacks) and [queues](/blog/queues).
+
+---
+
 ## Key Takeaway
 
-- Linked lists excel at O(1) insert/delete at head — arrays can't match this
-- **Two pointers** (slow/fast) solve most linked list problems
-- Reversing a linked list is a fundamental operation — memorize it
-- Doubly linked lists power LRU caches, browser history, and undo/redo
+- Linked lists deliver **O(1)** head insert/delete and pointer rewiring without shifting elements — unlike [arrays](/blog/arrays).
+- Always reach for the **dummy (sentinel) node** trick to eliminate head-edge-case bugs.
+- **Slow/fast [two pointers](/blog/two-pointers)** handle middle-node, cycle detection, and Nth-from-end problems in O(1) space.
+- Reversing a list iteratively (`prev`, `curr`, `nextNode`) is a must-memorize building block.
+- Doubly linked lists + [hash maps](/blog/hash-tables) power **LRU caches** in O(1).
+
+**Continue learning:** Contrast with contiguous memory in [Arrays](/blog/arrays), apply linked structures to [Stacks](/blog/stacks) and [Queues](/blog/queues), or review every core pattern in [Top Data Structures for Interviews](/blog/top-data-structures-interviews).
 
 ---
 

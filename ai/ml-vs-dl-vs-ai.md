@@ -1,7 +1,7 @@
 # Machine Learning vs Deep Learning vs AI
 
 > These three terms are used interchangeably but they mean very different things. Here's a clear breakdown with real examples.
-> **Topic:** AI / ML · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/ml-vs-dl-vs-ai)**
+> **Topic:** AI / ML · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/ml-vs-dl-vs-ai)**
 
 ## The Confusion
 
@@ -10,21 +10,13 @@ People use AI, Machine Learning, and Deep Learning as if they're the same thing.
 
 ```mermaid
 graph TD
-    AI[Artificial Intelligence
-All techniques to make machines intelligent] --> ML
-    AI --> RB[Rule-based Systems
-Expert systems if-then rules]
-    ML[Machine Learning
-Learns patterns from data] --> DL
-    ML --> TML[Traditional ML
-Decision trees SVM regression]
-    DL[Deep Learning
-Neural networks with many layers] --> CV[Computer Vision
-Image recognition]
-    DL --> NLP[NLP
-Text understanding]
-    DL --> LLM[LLMs
-GPT Claude Gemini]
+    AI[Artificial Intelligence — All techniques to make machines intelligent] --> ML
+    AI --> RB[Rule-based Systems — Expert systems if-then rules]
+    ML[Machine Learning — Learns patterns from data] --> DL
+    ML --> TML[Traditional ML — Decision trees SVM regression]
+    DL[Deep Learning — Neural networks with many layers] --> CV[Computer Vision — Image recognition]
+    DL --> NLP[NLP — Text understanding]
+    DL --> LLM[LLMs — GPT Claude Gemini]
     style AI fill:#6366f1,color:#fff
     style ML fill:#3b82f6,color:#fff
     style DL fill:#10b981,color:#fff
@@ -88,12 +80,10 @@ Deep learning **automatically learns features** from raw data — you don't need
 ```mermaid
 graph LR
     subgraph Traditional[Traditional ML]
-        Raw1[Raw Image] --> FE[Manual Feature Engineering
-edges corners colors] --> Model1[ML Model] --> Output1[Cat or Dog]
+        Raw1[Raw Image] --> FE[Manual Feature Engineering — edges corners colors] --> Model1[ML Model] --> Output1[Cat or Dog]
     end
     subgraph Deep[Deep Learning]
-        Raw2[Raw Image] --> NN[Neural Network
-learns features automatically] --> Output2[Cat or Dog]
+        Raw2[Raw Image] --> NN[Neural Network — learns features automatically] --> Output2[Cat or Dog]
     end
     style Traditional fill:#fef9c3
     style Deep fill:#d1fae5
@@ -126,13 +116,10 @@ LLMs are a specific type of deep learning model trained on massive amounts of te
 
 ```mermaid
 graph TD
-    Text[Billions of text tokens] --> Pretrain[Pre-training
-Predict next token]
+    Text[Billions of text tokens] --> Pretrain[Pre-training — Predict next token]
     Pretrain --> Base[Base Model]
-    Base --> RLHF[RLHF Fine-tuning
-Human feedback]
-    RLHF --> Chat[Chat Model
-GPT Claude Gemini]
+    Base --> RLHF[RLHF Fine-tuning — Human feedback]
+    RLHF --> Chat[Chat Model — GPT Claude Gemini]
     style Chat fill:#10b981,color:#fff
 ```
 
@@ -150,14 +137,10 @@ flowchart TD
     Q --> Images[Images or video]
     Q --> Text[Text or language]
     Q --> Rules[Clear rules exist]
-    Structured --> TML[Traditional ML
-Random Forest XGBoost]
-    Images --> DL[Deep Learning
-CNN ResNet]
-    Text --> LLM[LLM API
-OpenAI Anthropic]
-    Rules --> RB[Rule-based system
-no ML needed]
+    Structured --> TML[Traditional ML — Random Forest XGBoost]
+    Images --> DL[Deep Learning — CNN ResNet]
+    Text --> LLM[LLM API — OpenAI Anthropic]
+    Rules --> RB[Rule-based system — no ML needed]
     style TML fill:#3b82f6,color:#fff
     style DL fill:#10b981,color:#fff
     style LLM fill:#f59e0b,color:#fff
@@ -189,13 +172,37 @@ For most applications today: **use an LLM API**. Training from scratch is rarely
 
 ---
 
+## Evolution Timeline: Why Each Wave Happened
+
+Each layer solved a bottleneck of the previous era:
+
+| Era | Dominant Approach | Breakthrough That Unlocked It | Limitation |
+|---|---|---|---|
+| **1950s–1980s** | Rule-based AI / Search | Symbolic logic, alpha-beta pruning | Fragile — humans had to hand-code every edge case |
+| **1990s–2011** | Traditional ML | Statistical learning (SVMs, Random Forests, XGBoost) | Required heavy manual feature engineering |
+| **2012–2019** | Deep Learning (CNNs/RNNs) | GPUs + massive labeled datasets (ImageNet) | Needed millions of labels; slow sequential RNN training |
+| **2020–Today** | Foundation Models / LLMs | [Transformers](/blog/transformers) + self-supervised pretraining | Compute-heavy, hallucinations without grounding (solved via [RAG](/blog/rag-explained)) |
+
+---
+
+## Common Myths & Expensive Mistakes
+
+1. **Using an LLM for deterministic math or filtering:** If a problem can be solved with a SQL query, regex, or 10 lines of business logic, **don't use ML at all** — rules are cheaper, faster, and 100% reproducible.
+2. **Replacing XGBoost with a neural network on small tabular data:** On structured spreadsheets with under ~100K rows, gradient-boosted trees consistently match or beat deep networks at a fraction of the compute cost and with much cleaner explainability.
+3. **Training or fine-tuning an LLM before trying prompting + RAG:** Fine-tuning injects *style and format*, not live changing facts. For private docs or up-to-date knowledge, start with prompt engineering plus [Embeddings & Vector Search](/blog/embeddings-vector-search) and [RAG Explained](/blog/rag-explained).
+4. **Assuming "deep" always means "smarter":** Adding layers increases latency, GPU cost, and overfitting risk when data is limited. Measure against a simple baseline first.
+
+---
+
 ## Key Takeaway
 
-- **AI** ⊃ **ML** ⊃ **Deep Learning** ⊃ **LLMs**
-- Traditional ML: manual features, works well on tabular data, interpretable
-- Deep Learning: automatic features, needs lots of data and compute, best for images/text
-- LLMs: use an API unless you have a very specific reason to train your own
-- Match the tool to the problem — not every problem needs deep learning
+- **AI** ⊃ **ML** ⊃ **Deep Learning** ⊃ **LLMs** — each layer is a specialized subset of the one above it.
+- **Traditional ML:** manual features, shines on tabular data, cheap and interpretable.
+- **Deep Learning:** automatic hierarchical feature learning, shines on images, audio, video, and raw text.
+- **LLMs:** start with an API + [RAG](/blog/rag-explained) before ever considering fine-tuning or training from scratch.
+- Always match the **simplest reliable layer** to your data shape, latency budget, and explainability requirements.
+
+**Continue learning:** Zoom out with [What is AI?](/blog/what-is-ai), explore training paradigms in [Supervised vs Unsupervised vs RL](/blog/ml-learning-types), look inside a single neuron in [What is a Neural Network?](/blog/neural-networks), and dive into modern LLMs via [How LLMs Work](/blog/how-llms-work), [Transformers](/blog/transformers), and [RAG Explained](/blog/rag-explained).
 
 ---
 

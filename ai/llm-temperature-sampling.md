@@ -1,11 +1,11 @@
 # Controlling LLM Output — Temperature and Sampling
 
 > Temperature and top-p sampling control how creative or deterministic an LLM's output is. Understanding them helps you get consistent, predictable results.
-> **Topic:** AI / ML · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/llm-temperature-sampling)**
+> **Topic:** AI / ML · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/llm-temperature-sampling)**
 
 ## How LLMs Generate Text
 
-LLMs don't pick the "correct" next word — they generate a **probability distribution** over all possible next tokens, then sample from it.
+LLMs don't look up a single "correct" answer — at every generation step they output raw scores (**logits**) across their entire vocabulary, convert those scores into a **probability distribution** using `softmax`, and then pick the next [token](/blog/tokens-and-context-windows) from that distribution (see [How Large Language Models Work](/blog/how-llms-work)).
 
 ```
 Input: "The capital of France is"
@@ -18,13 +18,16 @@ Token probabilities:
 ...
 ```
 
-**Temperature** and **top-p** control how you sample from this distribution.
+**Temperature**, **top-p**, and **top-k** control *how* the next token is sampled from those probabilities. Picking the wrong setting causes two classic failures: robotic, repetitive prose when it's too low, or hallucinations and broken JSON when it's too high.
 
 ---
 
 ## Temperature
 
-Temperature scales the probability distribution before sampling. It's a number between 0 and 2.
+Temperature (`T`) divides the raw logits before applying `softmax` (`probability ∝ exp(logit / T)`):
+- **`T → 0` (greedy decoding):** Sharpens the peak until the highest-probability token wins almost every time.
+- **`T = 1.0`:** Samples from the model's unmodified probability distribution.
+- **`T > 1.0`:** Flattens the distribution so lower-probability tokens get picked far more often.
 
 
 ```mermaid
@@ -49,25 +52,25 @@ graph LR
 ```
 
 
-| Temperature | Behaviour | Use when |
+| Temperature | Behaviour | Use When |
 |---|---|---|
-| 0 | Always picks highest probability token | Facts, code, structured data |
-| 0.3 - 0.7 | Mostly predictable, slight variation | Summaries, Q&A, analysis |
-| 0.7 - 1.0 | Balanced creativity | General chat, writing assistance |
-| 1.0 - 2.0 | High creativity, less coherent | Brainstorming, creative writing |
+| **0** | Greedy — picks the most likely token | Extraction, classification, SQL, JSON, coding |
+| **0.2 – 0.5** | Focused with light phrasing variation | Summaries, RAG answers, technical docs |
+| **0.7 – 1.0** | Natural, varied language | Chatbots, general writing, explanations |
+| **1.1 – 2.0** | High surprise, lower coherence | Brainstorming, poetry, ideation (watch for nonsense above ~1.4) |
 
 ```python
 from openai import OpenAI
 client = OpenAI()
 
-# Deterministic — same answer every time
+# Deterministic — ideal for facts, math, and extraction
 response = client.chat.completions.create(
     model="gpt-4o",
     temperature=0,
     messages=[{"role": "user", "content": "What is 2+2?"}]
 )
 
-# Creative — different answer each time
+# Creative — varied answer on every call
 response = client.chat.completions.create(
     model="gpt-4o",
     temperature=1.2,
@@ -75,22 +78,25 @@ response = client.chat.completions.create(
 )
 ```
 
+> **Wait — why isn't `temperature=0` 100% identical every single time?**  
+> Even at `temperature=0`, hosted LLM APIs can occasionally differ slightly between calls due to **floating-point non-determinism on GPUs**, Mixture-of-Experts (MoE) batch routing, or backend model updates. Always combine `temperature=0` with [Structured Outputs](/blog/structured-outputs-json-mode) and automated tests rather than assuming byte-for-byte determinism.
+
 ---
 
 ## Top-p Sampling (Nucleus Sampling)
 
-Top-p limits sampling to the smallest set of tokens whose cumulative probability exceeds p.
+Top-p sorts all tokens from highest to lowest probability and keeps only the smallest group whose **cumulative probability reaches `p`**. Everything in the long tail is dropped before sampling.
 
 ```
 All tokens sorted by probability:
 "Paris"    → 94.2%  ← cumulative: 94.2%
 "Lyon"     → 2.1%   ← cumulative: 96.3%
-"a"        → 1.8%   ← cumulative: 98.1%  ← top-p=0.98 stops here
+"a"        → 1.8%   ← cumulative: 98.1%  ← top_p=0.98 cuts off here
 "the"      → 0.9%   ← excluded
 ...
 ```
 
-With `top_p=0.9`, only tokens in the top 90% of probability mass are considered.
+With `top_p=0.9`, only tokens inside the top 90% probability mass survive — so when the model is **confident**, the candidate pool shrinks to 1–2 tokens, and when the model is **uncertain** (creative open-ended prompt), the pool expands dynamically to allow variety.
 
 
 ```mermaid
@@ -112,53 +118,59 @@ graph TD
 
 | Top-p | Behaviour |
 |---|---|
-| 0.1 | Very conservative — only top tokens |
-| 0.9 | Balanced — default for most use cases |
-| 1.0 | All tokens considered — no filtering |
+| **0.1** | Extremely conservative — almost greedy |
+| **0.8 – 0.9** | Good guardrail against bizarre tail tokens |
+| **1.0** | Disabled — full vocabulary eligible |
+
+### What About Top-k?
+Some APIs (like Gemini and open-weight models in `vLLM` / Ollama) also expose **`top_k`**, which keeps a **fixed number** `k` of highest-probability tokens (e.g., `top_k=40`). Unlike `top_p`, `top_k` cannot adapt dynamically — if only 2 tokens make sense, it still leaves 38 mediocre tokens in the pool; if 80 valid words exist, it cuts half of them off. That is why **`top_p` is preferred** for most general tasks.
 
 ---
 
-## Temperature vs Top-p — Which to Use?
+## Temperature vs Top-p — Which Should You Tune?
 
-**Use temperature** when you want to control the overall creativity level.
-
-**Use top-p** when you want to prevent very unlikely tokens from appearing.
-
-**In practice:** Most APIs let you set both. The recommendation from OpenAI and Anthropic is to **alter one, not both** — changing both simultaneously makes behaviour hard to predict.
+**Rule of thumb from OpenAI and Anthropic:** **Tune one parameter, leave the other at its default.** Changing both aggressively stacks two different reshaping mechanisms and makes debugging output drift much harder.
 
 ```python
-# Recommended: set one, leave the other at default
+# Recommended: tune temperature, keep top_p at default
 response = client.chat.completions.create(
     model="gpt-4o",
-    temperature=0.7,   # set this
-    top_p=1.0,         # leave at default
+    temperature=0.7,
+    top_p=1.0,
     messages=[...]
 )
 ```
 
----
-
-## Practical Settings by Use Case
-
-| Use Case | Temperature | Top-p |
-|---|---|---|
-| Code generation | 0 - 0.2 | 1.0 |
-| Factual Q&A | 0 - 0.3 | 1.0 |
-| Summarization | 0.3 - 0.5 | 1.0 |
-| Chatbot | 0.7 | 1.0 |
-| Creative writing | 1.0 - 1.5 | 0.9 |
-| Brainstorming | 1.2 - 1.5 | 0.95 |
+Also note a **modern exception**: reasoning models (such as `o1` / `o3`-class models) often **ignore or disallow custom `temperature` and `top_p`** — they manage internal chain-of-thought sampling automatically via a reasoning-effort knob instead.
 
 ---
+
+## Practical Production Presets
+
+| Use Case | Temperature | Top-p | Extra Tip |
+|---|---|---|---|
+| **Data extraction / JSON** | `0` | `1.0` | Pair with [Structured Outputs](/blog/structured-outputs-json-mode) |
+| **Code generation / bug fixes** | `0 – 0.2` | `1.0` | Run tests/linters in a loop |
+| **RAG / factual Q&A** | `0 – 0.3` | `1.0` | Explicitly instruct "say I don't know" in [system prompt](/blog/prompt-design-system-prompts) |
+| **Summarization** | `0.3 – 0.5` | `1.0` | Specify exact bullet/word limits |
+| **General assistant / chat** | `0.7` | `1.0` | Natural default balance |
+| **Brainstorming / copy variants** | `1.0 – 1.2` | `0.9` | Generate 3–5 options and rank |
+
+---
+
+## Bonus: Repetition Penalties & Seed Parameters
+
+- **`frequency_penalty` / `presence_penalty`:** Slightly penalize already-used tokens so long generations don't loop on favorite phrases (leave at `0` for code, where repeating variable names is mandatory!).
+- **`seed`:** Helps reproduce outputs during evals and debugging, though still treat it as *best-effort* across hosted GPU batches.
 
 ## Key Takeaway
 
-- LLMs sample from a probability distribution — temperature and top-p control how
-- **Temperature 0** = deterministic, always picks the most likely token
-- **High temperature** = more creative, less predictable
-- **Top-p** limits the pool of tokens to sample from
-- For production: use low temperature (0-0.3) for facts and code, higher (0.7-1.0) for creative tasks
-- Change one parameter at a time — not both
+- LLMs sample from a probability distribution — **temperature** rescales confidence, **top-p** trims the unlikely tail, and **top-k** caps candidate count.
+- Use **`temperature=0–0.2`** for factual Q&A, extraction, JSON, and code; **`0.7–1.0`** for conversational writing.
+- Tune **either temperature or top-p**, not both at once.
+- Remember that `temperature=0` reduces randomness dramatically — it does **not** fix weak prompts or stop hallucinations on its own.
+
+Next up: [Structured Outputs and JSON Mode](/blog/structured-outputs-json-mode), [Prompt Design and System Prompts](/blog/prompt-design-system-prompts), and [Transformers](/blog/transformers).
 
 ---
 

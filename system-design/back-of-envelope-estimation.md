@@ -1,7 +1,7 @@
 # Back-of-the-Envelope Estimation
 
 > Every system design interview requires estimation. Learn the numbers, the method, and how to confidently estimate scale for any system.
-> **Topic:** System Design · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/back-of-envelope-estimation)**
+> **Topic:** System Design · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/back-of-envelope-estimation)**
 
 ## What is Back-of-the-Envelope Estimation?
 
@@ -115,10 +115,10 @@ Bandwidth = RPS × average_payload_size
 
 **Example — Twitter read bandwidth:**
 ```
-Read bandwidth = 350,000 RPS × 1KB = 350 GB/s
+Read bandwidth = 350,000 RPS × 1KB = 350 MB/s
 ```
 
-That's why Twitter uses CDNs aggressively — serving 350 GB/s from origin servers would be impossible.
+That's why Twitter uses CDNs aggressively — serving 350 MB/s from origin servers would be impossible.
 
 ---
 
@@ -227,13 +227,34 @@ This tells me I need:
 
 ---
 
+## Peak Traffic & Cache Sizing Rules
+
+Average RPS almost never breaks a system — **spikes and hot keys do**. Add two quick multipliers to every interview estimate:
+
+1. **Peak RPS = 3× to 5× Average RPS** (or **10×** for flash sales, breaking news, or live sports). Size your [load balancers](/blog/load-balancing) and auto-scaling ceilings for *peak*, not daily average.
+2. **Cache Memory (80/20 rule):** Assume **20% of daily read data drives ~80% of traffic**.
+   - Example: If users read `500 GB/day` of unique tweets/metadata, caching the hottest `20%` takes **`~100 GB` of Redis RAM** — easily fitting on a small clustered cache tier. See [Caching Strategies](/blog/caching-strategies).
+3. **Storage Replication Factor:** Don't quote raw logical storage alone. With 3-way replication + indexes + backups, **multiply raw data by ~3× to 4×** for realistic disk provisioning (see [Database Replication](/blog/database-replication)).
+
+---
+
+## Common Estimation Mistakes in Interviews
+
+1. **Mixing bits and bytes (`Mbps` vs `MB/s`):** Network links are quoted in **megabits/sec (Mbps)** while storage is in **megabytes (MB)**. Remember **`1 byte = 8 bits`** — so `100 MB/s` requires **`800 Mbps`** of bandwidth!
+2. **Forgetting to round aggressively:** Fighting over `86,400` vs `100,000` wastes time and causes arithmetic mistakes on a whiteboard. Say *"rounding seconds/day to 10⁵ for clean mental math"* — interviewers love explicit, clean rounding.
+3. **Estimating numbers and never using them:** Numbers only matter if they **drive an architecture decision** (e.g., *"350 MB/s egress proves we need a [CDN](/blog/cdn-explained); 50 TB/day of photos rules out storing blobs in Postgres — use S3 object storage"*).
+4. **Ignoring read/write amplification:** One celebrity tweet pushed to 10 million followers creates 10M fan-out deliveries, not 1 write! Always check for power-user skew and tail [latency](/blog/latency-vs-throughput).
+
+---
+
 ## Key Takeaway
 
-- Memorize: powers of 2, latency numbers, availability nines
-- Framework: Traffic → Storage → Bandwidth → Servers
-- Always state assumptions first — interviewers care about your reasoning, not exact numbers
-- Round aggressively: 86,400 ≈ 100,000, 300M ≈ 300M
-- Sanity check: does the number feel right? PB for a major social network — yes. PB for a small blog — no.
+- Memorize: **powers of 2**, **latency ladder**, and **availability nines** (see [Availability & Reliability](/blog/availability-and-reliability)).
+- Framework: **Traffic (avg & peak) → Storage (with 3× replication) → Cache (20% hot set) → Bandwidth → Servers**.
+- Always state assumptions and round cleanly (`86,400 ≈ 100,000`).
+- Tie every final number directly to a concrete design choice — caching, sharding, [vertical vs horizontal scaling](/blog/scalability-vertical-vs-horizontal), or CDN offloading.
+
+**Continue learning:** Apply these exact calculations inside [Design a URL Shortener](/blog/design-url-shortener), pair with [Caching Strategies](/blog/caching-strategies) and [CDN Explained](/blog/cdn-explained), or review the complete blueprint in [Introduction to System Design](/blog/introduction-to-system-design).
 
 ---
 

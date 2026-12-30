@@ -1,7 +1,7 @@
 # How Large Language Models Work
 
 > LLMs power ChatGPT, Claude, and Gemini. Here's a clear explanation of how they actually work — from tokenization to generation.
-> **Topic:** AI / ML · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/how-llms-work)**
+> **Topic:** AI / ML · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/how-llms-work)**
 
 ## What is an LLM?
 
@@ -28,10 +28,8 @@ Text is broken into **tokens** — not words, but subword units.
 ```mermaid
 graph LR
     Text[Raw Text] --> Tokenizer[Tokenizer]
-    Tokenizer --> Tokens[Token IDs
-15496 11 995 0]
-    Tokens --> Embed[Embedding Layer
-Convert to vectors]
+    Tokenizer --> Tokens[Token IDs — 15496 11 995 0]
+    Tokens --> Embed[Embedding Layer — Convert to vectors]
     style Tokenizer fill:#6366f1,color:#fff
     style Embed fill:#3b82f6,color:#fff
 ```
@@ -63,16 +61,12 @@ The transformer processes all tokens simultaneously using **attention** — each
 
 ```mermaid
 graph TD
-    Tokens[Token Embeddings] --> PE[Add Positional Encoding
-where is each token?]
-    PE --> Attn[Multi-Head Attention
-each token attends to all others]
-    Attn --> FF[Feed Forward Network
-process each position]
+    Tokens[Token Embeddings] --> PE[Add Positional Encoding — where is each token?]
+    PE --> Attn[Multi-Head Attention — each token attends to all others]
+    Attn --> FF[Feed Forward Network — process each position]
     FF --> Norm[Layer Normalization]
     Norm --> Next[Next Transformer Block]
-    Next --> Output[Output Probabilities
-over vocabulary]
+    Next --> Output[Output Probabilities — over vocabulary]
     style Attn fill:#6366f1,color:#fff
     style Output fill:#10b981,color:#fff
 ```
@@ -142,12 +136,9 @@ A pre-trained model just predicts text — it might complete "How do I make a bo
 
 ```mermaid
 flowchart TD
-    Base[Pre-trained Base Model] --> SFT[Supervised Fine-tuning
-Human-written good responses]
-    SFT --> RM[Reward Model
-Humans rank responses]
-    RM --> RLHF[RL Training
-Maximize reward model score]
+    Base[Pre-trained Base Model] --> SFT[Supervised Fine-tuning — Human-written good responses]
+    SFT --> RM[Reward Model — Humans rank responses]
+    RM --> RLHF[RL Training — Maximize reward model score]
     RLHF --> Chat[ChatGPT Claude Gemini]
     style Chat fill:#10b981,color:#fff
 ```
@@ -204,14 +195,37 @@ Solutions: RAG (retrieval augmented generation), grounding with tools, citations
 
 ---
 
+## Understanding LLM Inference: TTFT, Throughput & KV Cache
+
+When you ship an LLM feature in production, two latency metrics matter far more than raw model size:
+
+- **TTFT (Time to First Token):** How long users wait before streaming starts (driven by processing your prompt — the **prefill** phase).
+- **Tokens per second (decode speed):** How smoothly the answer streams out (memory-bandwidth bound, generating one token at a time).
+
+Why doesn't the LLM re-read the entire prompt from scratch on every new word? It uses a **KV (Key-Value) Cache** to save previously computed attention keys and values inside GPU VRAM — trading memory for dramatically faster generation. Longer prompts mean a bigger KV cache, higher cost, and slower TTFT.
+
+---
+
+## How Production Apps Make LLMs Reliable
+
+Out of the box, a raw model is probabilistic and frozen at its training cutoff. Production engineering layers four tools around it:
+
+1. **Clear prompting & roles:** Separate system instructions from untrusted user input — see [Prompt Design & System Prompts](/blog/prompt-design-system-prompts).
+2. **Deterministic output formatting:** Enforce JSON schemas so downstream code never crashes on prose — see [Structured Outputs & JSON Mode](/blog/structured-outputs-json-mode).
+3. **Grounding with fresh data (RAG):** Retrieve verified chunks via [Embeddings & Vector Search](/blog/embeddings-vector-search) before generating — see [RAG Explained](/blog/rag-explained).
+4. **External actions & verification:** Let the model call typed APIs safely (database lookups, calculators, search) — see [Function Calling & Tool Use](/blog/function-calling-tool-use).
+
+---
+
 ## Key Takeaway
 
-- LLMs predict the next token — everything else emerges from scale
-- Tokenization → Embeddings → Transformer (Attention) → Output probabilities
-- Pre-training on massive text teaches world knowledge
-- RLHF makes the model helpful and safe
-- Context window = working memory — everything outside is forgotten
-- Hallucination happens because LLMs predict plausible text, not verified facts
+- LLMs predict the next token — grammar, code, and reasoning emerge from massive scale.
+- Pipeline: Tokenization → Embeddings → Stacked [Transformer](/blog/transformers) blocks ([Attention](/blog/attention-mechanism)) → Probability distribution over next token.
+- **Pre-training** builds broad world knowledge; **RLHF** turns a raw predictor into a helpful assistant.
+- **Context window** = working memory (see [Tokens & Context Windows](/blog/tokens-and-context-windows)); **Temperature** controls sampling randomness (see [LLM Temperature & Sampling](/blog/llm-temperature-sampling)).
+- Hallucination is inherent to next-token prediction — ground production apps with [RAG](/blog/rag-explained), citations, and [tool use](/blog/function-calling-tool-use).
+
+**Continue learning:** Go deeper into each building block with [Tokens & Context Windows](/blog/tokens-and-context-windows), [Attention Mechanism](/blog/attention-mechanism), [Transformers](/blog/transformers), [LLM Temperature & Sampling](/blog/llm-temperature-sampling), and [RAG Explained](/blog/rag-explained).
 
 ---
 

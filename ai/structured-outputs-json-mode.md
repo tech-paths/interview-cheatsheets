@@ -1,27 +1,27 @@
 # Structured Outputs and JSON Mode
 
 > Getting LLMs to return reliable, parseable data is critical for production applications. Learn how structured outputs and JSON mode work.
-> **Topic:** AI / ML · **Read time:** 3 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/structured-outputs-json-mode)**
+> **Topic:** AI / ML · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/structured-outputs-json-mode)**
 
 ## The Problem with Unstructured LLM Output
 
-LLMs naturally produce free-form text. For applications, you need structured data you can parse reliably.
+LLMs naturally predict free-form text (see [How Large Language Models Work](/blog/how-llms-work)). That works well for chat UIs, but production software expects **deterministic, typed data** you can validate, store in a database, or pass to another API.
 
 ```python
-# ❌ Unreliable — model might format differently each time
+# Unreliable — phrasing or formatting changes between runs
 response = "The user's name is John, age 30, from Mumbai"
 
-# ✅ Reliable — always parseable
+# Reliable — parseable directly into application logic
 response = {"name": "John", "age": 30, "city": "Mumbai"}
 ```
 
-Without structured output, you're writing fragile string parsing code that breaks when the model changes its phrasing.
+Without structured outputs, teams end up writing brittle regexes and "please output ONLY valid JSON, no markdown fences!" retries that still fail in production whenever a model adds a polite intro sentence like *"Sure! Here is your JSON:"*.
 
 ---
 
 ## JSON Mode
 
-JSON Mode instructs the model to always return valid JSON. It guarantees the output is parseable — but not that it matches a specific schema.
+JSON Mode tells the inference engine to emit **syntactically valid JSON** (no prose, no unescaped quotes, no trailing commas).
 
 ```python
 from openai import OpenAI
@@ -42,13 +42,13 @@ data = json.loads(response.choices[0].message.content)
 # {"name": "John", "age": 30, "city": "Mumbai"}
 ```
 
-**Limitation:** JSON mode guarantees valid JSON but not a specific structure. The model decides the keys.
+**Important limitation:** JSON Mode only guarantees *valid syntax* — **not** that the keys match your code. One run might return `{"city": "Mumbai"}` while the next returns `{"location": "Mumbai"}` or `{"age": "thirty"}`. You must still describe your expected keys in the [system prompt](/blog/prompt-design-system-prompts) and validate the payload afterward.
 
 ---
 
-## Structured Outputs (Schema-based)
+## Structured Outputs (Schema-Based Constrained Decoding)
 
-Structured outputs let you define an exact schema using JSON Schema or Pydantic. The model is constrained to match it exactly.
+Structured Outputs go a step further: you supply an exact **JSON Schema** (often generated from **Pydantic** in Python or **Zod** in TypeScript). Under the hood, the inference engine uses **constrained decoding** — masking out any next token that would violate the schema grammar so invalid keys or wrong types literally cannot be sampled.
 
 ```python
 from pydantic import BaseModel
@@ -96,80 +96,110 @@ graph LR
 
 ---
 
-## Real-World Use Cases
+## How Constrained Decoding Works in Plain English
 
-### Data Extraction
+During normal text generation, the model outputs probabilities across the entire vocabulary (see [Temperature and Sampling](/blog/llm-temperature-sampling)). With schema-constrained decoding:
+1. Your JSON Schema compiles into a state machine / context-free grammar.
+2. At every token step, tokens that would break valid syntax or violate field types/enums are set to probability `0`.
+3. Only schema-valid tokens can be chosen until the closing `}` finishes cleanly.
+
+Note that **schema validity is not semantic accuracy**: a model constrained to `confidence: float` will always emit a float, but it can still hallucinate the *wrong* value if your prompt or source context is ambiguous.
+
+---
+
+## Real-World Production Use Cases
+
+### 1. Document & Invoice Extraction
 ```python
+class LineItem(BaseModel):
+    description: str
+    quantity: int
+    unit_price: float
+
 class InvoiceData(BaseModel):
     vendor: str
     amount: float
     currency: str
     date: str
-    line_items: list[str]
-
-# Extract structured data from unstructured invoice text
+    line_items: list[LineItem]
 ```
 
-### Classification
+### 2. Ticket Routing & Classification
 ```python
+from typing import Literal
+
 class SentimentResult(BaseModel):
     sentiment: Literal["positive", "negative", "neutral"]
-    confidence: float
+    urgency: Literal["low", "medium", "high"]
     reasoning: str
 ```
+Notice how `Literal[...]` enforces a closed enum so downstream `switch` statements never hit unexpected labels.
 
-### Multi-step Pipelines
+### 3. Natural Language → Search / SQL Filters
 ```python
 class SearchQuery(BaseModel):
     query: str
     filters: list[str]
     max_results: int
-
-# LLM converts natural language to structured search params
-# Then pass to your search API
 ```
+You can pair this directly with [Function Calling and Tool Use](/blog/function-calling-tool-use) or vector retrieval ([Embeddings and Vector Search](/blog/embeddings-vector-search)).
 
 ---
 
-## Handling Failures
+## Schema Design Best Practices (and Cost Gotchas)
 
-Even with structured outputs, always validate:
+- **Keep schemas flat and small:** Deeply nested objects increase both latency and output [token usage](/blog/tokens-and-context-windows).
+- **Order reasoning before the final verdict:** Putting `reasoning: str` *before* `sentiment` lets the model think briefly before locking in its classification token.
+- **Make uncertain fields nullable (`str | None`):** If an invoice lacks a PO number, forcing `str` encourages the model to fabricate one instead of returning `null`.
+- **Use low temperature (`0`–`0.2`):** Schema enforcement fixes syntax; low [temperature](/blog/llm-temperature-sampling) maximizes extraction consistency.
+- **Avoid overly strict regexes or giant enums:** Huge schemas slow down first-call compilation (most providers cache compiled grammars afterward).
+
+---
+
+## Handling Failures & Edge Cases
+
+Even with Structured Outputs, production code must handle **three failure paths**:
+1. **Safety refusals:** `message.parsed` is `None` and `message.refusal` contains the reason.
+2. **Truncated output (`finish_reason == "length"`):** If `max_tokens` cuts off mid-JSON, parsing fails even with schema constraints.
+3. **Business-rule validation:** A float can be negative (`amount: -50`) or a date can be impossible — validate domain rules inside Pydantic/Zod after parsing.
 
 ```python
 from pydantic import ValidationError
 
 try:
-    result = response.choices[0].message.parsed
-    if result is None:
-        # Model refused or couldn't parse
-        handle_refusal()
+    choice = response.choices[0]
+    if choice.finish_reason == "length":
+        handle_truncation()
+    elif choice.message.refusal:
+        handle_refusal(choice.message.refusal)
+    else:
+        result = choice.message.parsed
+        if result is None:
+            handle_missing_parse()
 except ValidationError as e:
-    # Schema validation failed
     log_error(e)
     use_fallback()
 ```
 
 ---
 
-## JSON Mode vs Structured Outputs
+## JSON Mode vs Structured Outputs vs Function Calling
 
-| | JSON Mode | Structured Outputs |
-|---|---|---|
-| Valid JSON | ✅ Always | ✅ Always |
-| Exact schema | ❌ No | ✅ Yes |
-| Type safety | ❌ No | ✅ Yes |
-| Model support | Broad | GPT-4o, some others |
-| Use when | Simple JSON needed | Exact schema required |
-
----
+| Capability | JSON Mode | Structured Outputs | Function Calling |
+|---|---|---|---|
+| **Valid JSON syntax** | Always | Always | Always (tool args) |
+| **Exact schema / types** | No | Yes | Yes (strict mode) |
+| **Best suited for** | Quick legacy APIs | Data extraction, UI JSON, classification | Executing external tools/APIs |
+| **Handles multi-step actions** | Manual | Manual | Built-in loop ([guide](/blog/function-calling-tool-use)) |
 
 ## Key Takeaway
 
-- Free-form LLM output is unreliable for production — use structured outputs
-- **JSON Mode** guarantees valid JSON but not a specific schema
-- **Structured Outputs** guarantee both valid JSON and an exact schema
-- Use Pydantic models to define schemas — they integrate directly with OpenAI's API
-- Always handle `None` responses — the model may refuse to fill a schema
+- Free-form LLM text breaks downstream code — always use **Structured Outputs** for production data extraction and classification.
+- **JSON Mode** guarantees valid syntax; **Structured Outputs** guarantee both valid syntax *and* your exact schema.
+- Design nullable fields for missing data, put short reasoning fields before labels, and pair with low temperature.
+- Always guard against **refusals**, **token truncation**, and **business-logic violations** — never blindly trust schema-valid values.
+
+Next up: [Function Calling and Tool Use](/blog/function-calling-tool-use), [Tokens and Context Windows](/blog/tokens-and-context-windows), and [Prompt Design and System Prompts](/blog/prompt-design-system-prompts).
 
 ---
 

@@ -1,7 +1,7 @@
 # Binary Search — Beyond the Basics
 
 > Binary search is more than just searching a sorted array. It's a thinking pattern that applies to a huge range of problems.
-> **Topic:** DSA · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/binary-search)**
+> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/binary-search)**
 
 ## What is Binary Search?
 
@@ -203,12 +203,37 @@ Ask yourself: **"Is there a monotonic condition I can binary search on?"**
 
 ---
 
+## Choosing Between `left <= right` vs `left < right`
+
+Mixing up loop conditions is the #1 source of infinite loops in binary search interviews. Pick one invariant deliberately:
+
+| Style | Loop Condition | Right Update | When It Ends | Best For |
+|---|---|---|---|---|
+| **Closed interval `[left, right]`** | `while (left <= right)` | `right = mid - 1` | `left > right` (search space empty) | Exact match, first/last occurrence (tracking `result`) |
+| **Converging boundary `[left, right]`** | `while (left < right)` | `right = mid` | `left == right` (single candidate left) | Binary search on answer, peak element, minimum in rotated array |
+
+**Infinite loop check:** Whenever you use `while (left < right)`, make sure the branch that keeps `mid` uses `right = mid` with **floor** `mid = left + (right - left) / 2` — and if a branch uses `left = mid`, round `mid` **up** (`left + (right - left + 1) / 2`). Otherwise a 2-element window `[3, 4]` can spin forever on `mid = 3`.
+
+---
+
+## Common Binary Search Pitfalls
+
+1. **Integer overflow on midpoint:** `(left + right) / 2` overflows 32-bit `int` when both indices exceed `~1.07 × 10⁹`. Always write `left + (right - left) / 2`.
+2. **Assuming the input is already sorted (or sorting without checking cost):** Sorting an unsorted array takes **O(n log n)** (see [Sorting Algorithms](/blog/sorting-algorithms)) — if you only need one lookup, linear scan in O(n) is faster!
+3. **Duplicates breaking rotated-array assumptions:** In *Search in Rotated Sorted Array II*, when `arr[left] == arr[mid] == arr[right]`, you cannot tell which half is sorted — shrink both ends (`left++`, `right--`), degrading worst case from O(log n) to O(n).
+4. **Wrong upper/lower bounds in "Binary Search on Answer":** Setting `left = 0` instead of `max(weights)` causes `canShip` to fail on items larger than capacity; double-check the exact **minimum possible** and **maximum possible** valid answers.
+5. **Forgetting floating-point precision termination:** On continuous ranges (like square root to `1e-6`), loop for a fixed count (`for (int iter = 0; iter < 100; iter++)`) or `while (right - left > 1e-6)` instead of `left + 1`.
+
+---
+
 ## Key Takeaway
 
-- Binary search = O(log n), works on any **monotonic** condition
-- Always use `mid = left + (right - left) / 2` to avoid overflow
-- **Binary search on the answer** is the advanced pattern — search on value range, not array
-- When you see "minimum maximum" or "maximum minimum" in a problem, think binary search
+- Binary search runs in **O(log n)** (see [Big-O Notation](/blog/big-o-notation)) and works on **any monotonic yes/no condition**, not just sorted arrays.
+- Always compute `mid = left + (right - left) / 2` and match your loop condition (`<=` vs `<`) to your `right` update (`mid - 1` vs `mid`).
+- **Binary search on the answer** unlocks "minimize the maximum" and "maximize the minimum" optimization questions.
+- Check duplicates, initial bounds, and empty-array edge cases before coding.
+
+**Continue learning:** Pair binary search with [Arrays](/blog/arrays), explore tree-based search in [Binary Search Trees](/blog/binary-search-trees), contrast linear window scans in [Two Pointers](/blog/two-pointers) and [Sliding Window](/blog/sliding-window), or browse the full prep roadmap in [Coding Interview Algorithms Guide](/blog/coding-interview-algorithms-guide).
 
 ---
 

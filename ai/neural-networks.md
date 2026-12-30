@@ -1,7 +1,7 @@
 # What is a Neural Network?
 
 > Neural networks are the engine behind modern AI. Here's how they actually work — from a single neuron to deep networks that power GPT.
-> **Topic:** AI / ML · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/neural-networks)**
+> **Topic:** AI / ML · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/neural-networks)**
 
 ## The Biological Inspiration
 
@@ -128,14 +128,10 @@ Calculate how much each weight contributed to the error, then adjust.
 
 ```mermaid
 flowchart LR
-    Input --> Forward[Forward Pass
-get prediction]
-    Forward --> Loss[Calculate Loss
-how wrong?]
-    Loss --> Backward[Backpropagation
-calculate gradients]
-    Backward --> Update[Update Weights
-gradient descent]
+    Input --> Forward[Forward Pass — get prediction]
+    Forward --> Loss[Calculate Loss — how wrong?]
+    Loss --> Backward[Backpropagation — calculate gradients]
+    Backward --> Update[Update Weights — gradient descent]
     Update --> Input
     style Loss fill:#ef4444,color:#fff
     style Update fill:#10b981,color:#fff
@@ -158,14 +154,10 @@ The **learning rate** controls how big each update step is:
 
 ```mermaid
 graph TD
-    NN[Neural Networks] --> MLP[MLP - Fully Connected
-Tabular data]
-    NN --> CNN[CNN - Convolutional
-Images video]
-    NN --> RNN[RNN LSTM - Recurrent
-Sequences time series]
-    NN --> Transformer[Transformer
-Text code multimodal]
+    NN[Neural Networks] --> MLP[MLP - Fully Connected — Tabular data]
+    NN --> CNN[CNN - Convolutional — Images video]
+    NN --> RNN[RNN LSTM - Recurrent — Sequences time series]
+    NN --> Transformer[Transformer — Text code multimodal]
     style NN fill:#6366f1,color:#fff
     style MLP fill:#3b82f6,color:#fff
     style CNN fill:#10b981,color:#fff
@@ -200,13 +192,47 @@ This hierarchical feature learning is why deep networks are so powerful — they
 
 ---
 
+## Training Hyperparameters That Make or Break Results
+
+Understanding the forward pass and backpropagation gets you halfway; tuning a few core knobs determines whether a network converges or diverges:
+
+| Concept | What It Controls | Too Low | Too High |
+|---|---|---|---|
+| **Learning rate** | Step size per weight update | Crawls / stalls in plateau | Loss oscillates or turns `NaN` |
+| **Batch size** | Examples averaged per gradient step | Noisy gradients, slower GPU utilization | Poor generalization, high VRAM |
+| **Epochs** | Full passes over training data | Underfitting (high train & val loss) | Overfitting (train loss drops, val rises) |
+| **Hidden depth / width** | Model capacity | Cannot capture complex patterns | Memorizes noise unless regularized |
+
+In practice, most modern teams start with the **Adam / AdamW** optimizer (adaptive learning rate per parameter), a **learning rate warmup + cosine decay**, and **mini-batches** sized to saturate GPU memory.
+
+---
+
+## Common Training Failures & How to Fix Them
+
+1. **Overfitting (memorizing training data):** Validation loss climbs while training loss keeps falling. Fixes: add more diverse data, apply **dropout**, **weight decay (L2)**, **data augmentation**, or **early stopping**.
+2. **Vanishing / exploding gradients:** In very deep networks, multiplying many small or large derivatives shrinks early-layer gradients to ~0 or blows them up to `NaN`. Fixes: **ReLU/GELU** activations, **residual (skip) connections**, **LayerNorm / BatchNorm**, and **gradient clipping**.
+3. **Dead ReLU neurons:** If a large negative update pushes a neuron's input below `0` for all examples, its gradient stays `0` forever. Fixes: lower the learning rate, use proper initialization (He/Xavier), or switch to **Leaky ReLU / GELU**.
+4. **Unnormalized input features:** Feeding house price (`500,000`) alongside rooms (`3`) makes loss contours wildly stretched and slows convergence. Standardize numeric inputs to mean `0`, std `1`.
+5. **Evaluating on the training set:** Always reserve a strict **validation** split for tuning and an untouched **test** split for final reporting.
+
+---
+
+## From Neural Networks to Modern LLMs
+
+Large Language Models like GPT and Claude are **deep neural networks built with the Transformer architecture** — replacing slow sequential RNNs with parallel **self-attention** so every token can weigh every other token simultaneously. They predict the next token over billions of parameters, trained with the exact same loop shown above: forward pass → cross-entropy loss → backpropagation → weight update.
+
+Read how the stack fits together across [How LLMs Work](/blog/how-llms-work), [Tokens & Context Windows](/blog/tokens-and-context-windows), [Attention Mechanism](/blog/attention-mechanism), and [Transformers](/blog/transformers).
+
+---
+
 ## Key Takeaway
 
-- A neuron = weighted sum + bias + activation function
-- A neural network = many neurons in layers
-- Training = forward pass → loss → backpropagation → weight update → repeat
-- Deep = many hidden layers → learns hierarchical features
-- Different architectures (CNN, RNN, Transformer) are optimized for different data types
+- A neuron = weighted sum + bias + non-linear activation (`ReLU`, `GELU`, `Sigmoid`, `Softmax`).
+- Training = forward pass → loss → backpropagation → gradient descent update (repeat over mini-batches).
+- Watch **train vs validation loss** to catch underfitting, overfitting, and gradient instability early.
+- Different architectures (MLP, CNN, RNN, Transformer) match different data shapes — modern LLMs are deep Transformers.
+
+**Continue learning:** Step back to [AI vs ML vs Deep Learning](/blog/ml-vs-dl-vs-ai) and [Supervised vs Unsupervised vs RL](/blog/ml-learning-types), or go deep into modern architectures with [Embeddings & Vector Search](/blog/embeddings-vector-search), [Attention Mechanism](/blog/attention-mechanism), and [Transformers](/blog/transformers).
 
 ---
 

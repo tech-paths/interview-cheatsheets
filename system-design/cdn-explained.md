@@ -1,7 +1,7 @@
 # CDN — How Content Delivery Networks Work
 
 > CDNs are one of the most impactful performance optimizations you can make. Learn how they work, what they cache, and when to use them.
-> **Topic:** System Design · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/cdn-explained)**
+> **Topic:** System Design · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/cdn-explained)**
 
 ## The Problem CDNs Solve
 
@@ -161,13 +161,49 @@ For images, Next.js `<Image>` component automatically optimizes and caches via C
 
 ---
 
+## Push vs Pull CDNs (And Origin Shielding)
+
+CDNs fetch content in one of two ways:
+
+| Strategy | How It Works | Best For | Trade-Off |
+|---|---|---|---|
+| **Pull CDN** (default) | First user request triggers origin fetch; edge caches the response | Websites, APIs, assets with unpredictable traffic | First visitor in each region sees a cache miss |
+| **Push CDN** | You upload files directly to CDN storage ahead of time | Large static releases, installers, video libraries | You manage uploads, storage, and cleanup manually |
+
+At high scale, hundreds of edge nodes expiring the same popular key simultaneously can trigger a **thundering herd** against your origin. Two defenses keep your origin safe:
+
+- **Origin Shield:** Add one intermediate regional cache layer between edge PoPs and your origin so 50 edge misses collapse into **1 origin fetch**.
+- **Stale-While-Revalidate (`stale-while-revalidate=60`):** Serve slightly stale cached content instantly while the edge refreshes in the background — keeping p99 [latency](/blog/latency-vs-throughput) flat during deploys and TTL expirations.
+
+---
+
+## Security & Reliability Risks to Watch
+
+1. **Web cache deception / accidental PII caching:** Never emit `Cache-Control: public` on responses that contain user emails, session tokens, or private dashboards. Always mark authenticated routes `private, no-store` and audit `Set-Cookie` headers carefully.
+2. **Cache key pollution (`Vary` mistakes):** Forgetting `Vary: Accept-Encoding` or caching query strings inconsistently can serve compressed bytes to legacy clients or leak wrong localization. Strip unnecessary tracking query params (`utm_*`) from cache keys to maximize **cache hit ratio**.
+3. **Cold cache after global purge:** Purging `/*` across an entire domain shifts 100% of traffic back to your origin instantly — potentially causing an outage. Prefer versioned/hashed URLs and **targeted surrogate-key purges**.
+4. **Origin IP exposure:** If attackers discover your origin server's direct IP, they can bypass CDN DDoS protection completely. Restrict origin firewall rules to accept traffic only from your CDN's IP ranges (or use Cloudflare Tunnel / mTLS).
+
+---
+
+## How CDNs Fit Into a Full Request Lifecycle
+
+When a user types `https://example.com`, the CDN works alongside several other core layers:
+
+1. **[DNS](/blog/dns-explained)** resolves the domain via Anycast/GeoDNS to the closest CDN edge PoP (see [How the Internet Works](/blog/how-internet-works)).
+2. **CDN Edge** terminates TLS, checks firewall/WAF rules, and returns cached static assets in single-digit milliseconds.
+3. **Cache misses** forward to a **[Load Balancer](/blog/load-balancing)** in front of your origin servers, which often check an in-memory cache like Redis before hitting the database.
+
+---
+
 ## Key Takeaway
 
-- CDNs cache content at edge nodes close to users → dramatically lower latency
-- Always cache static assets with long TTLs + cache busting via hashed filenames
-- CDNs also reduce origin load, provide DDoS protection, and handle SSL
-- Use `Cache-Control` headers to control what gets cached and for how long
-- Cloudflare free tier is sufficient for most early-stage projects
+- CDNs cache content at edge PoPs near users — turning 150ms cross-ocean round trips into single-digit milliseconds.
+- Always cache immutable hashed assets with long TTLs (`public, max-age=31536000, immutable`), and never cache authenticated PII (`private, no-store`).
+- Protect origins from thundering herds using **Origin Shield** and **`stale-while-revalidate`**.
+- Beyond speed, CDNs cut egress/origin bills, terminate TLS, compress payloads, and absorb DDoS floods.
+
+**Continue learning:** Connect the dots across [DNS Explained](/blog/dns-explained), [Caching Strategies](/blog/caching-strategies), [Load Balancing](/blog/load-balancing), [Latency vs Throughput](/blog/latency-vs-throughput), [Availability & Reliability](/blog/availability-and-reliability), and [Introduction to System Design](/blog/introduction-to-system-design).
 
 ---
 

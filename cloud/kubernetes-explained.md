@@ -1,7 +1,7 @@
 # Kubernetes — Container Orchestration
 
 > Kubernetes is the standard for running containers at scale. Learn what it is, how it works, and the core concepts every developer should know.
-> **Topic:** Cloud & DevOps · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/kubernetes-explained)**
+> **Topic:** Cloud & DevOps · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/kubernetes-explained)**
 
 ## What is Kubernetes?
 
@@ -268,14 +268,38 @@ Kubernetes has significant operational complexity. Don't adopt it until you need
 
 ---
 
+## Health Checks & Autoscaling (What Makes K8s Reliable)
+
+A container process can stay "running" while deadlocked or still warming up. Kubernetes uses **probes** to tell traffic apart from trouble:
+
+| Probe | Question It Answers | What K8s Does on Failure |
+|---|---|---|
+| **Startup** | Has the app finished booting? | Holds off liveness checks until boot completes |
+| **Readiness** | Can this pod accept user traffic *right now*? | Removes the pod IP from Service load balancing (no restart) |
+| **Liveness** | Is the process stuck/deadlocked? | Kills and restarts the container |
+
+To scale automatically with traffic spikes, pair **readiness probes** with a **Horizontal Pod Autoscaler (HPA)** — adding replicas when average CPU or request-queue depth crosses a threshold, and draining them safely when traffic cools.
+
+---
+
+## Common Kubernetes Production Pitfalls
+
+1. **Missing `resources.requests` and `limits`:** Without requests, the Scheduler can pack too many pods onto one node; without memory limits, a single leaky container can trigger node-wide eviction or `OOMKilled` crashes.
+2. **Debugging blind on `CrashLoopBackOff`:** That status just means the container keeps crashing on startup. Check `kubectl logs <pod> --previous` and `kubectl describe pod <pod>` first for exit codes (e.g., `137` = OOM killed, `1` = app error/missing env var).
+3. **Using `:latest` image tags:** Makes rollbacks unpredictable and causes nodes to run mismatched code versions across deploys. Always pin immutable tags or digests.
+4. **Running a single replica during deploys:** With `replicas: 1` and default settings, a node restart or bad rollout causes downtime. Run at least `2–3` replicas across different Availability Zones for user-facing services.
+5. **Over-engineering too early:** Managing Kubernetes clusters, ingress, RBAC, secrets, and upgrades carries real ops weight — start simple with [Docker](/blog/docker-explained) and managed PaaS until your team truly needs K8s (see [IaaS vs PaaS vs SaaS](/blog/iaas-paas-saas)).
+
+---
+
 ## Key Takeaway
 
-- Kubernetes automates deployment, scaling, and healing of containers
-- **Pod** = one or more containers, smallest unit
-- **Deployment** = manages replicas, rolling updates, rollbacks
-- **Service** = stable network endpoint for pods
-- Control plane manages desired state, worker nodes run workloads
-- Use managed K8s (EKS, GKE, AKS) — don't run your own control plane
+- Kubernetes automates deployment, scaling, and self-healing across pools of [Docker](/blog/docker-explained) containers.
+- **Pod** = smallest deployable unit; **Deployment** = desired replicas + zero-downtime rolling updates; **Service** = stable DNS/load-balanced endpoint.
+- Always configure **readiness/liveness probes**, **CPU/memory requests & limits**, and **immutable image tags**.
+- Use managed K8s (EKS, GKE, AKS — see [AWS Core Services](/blog/aws-core-services)) rather than running your own control plane.
+
+**Continue learning:** Start with containers in [Docker Explained](/blog/docker-explained) and [Docker vs VMs](/blog/docker-vs-vms), automate rollouts with [CI/CD Pipelines](/blog/cicd-pipelines), understand traffic routing in [Load Balancing](/blog/load-balancing), and weigh architecture trade-offs in [Microservices vs Monolith](/blog/microservices-vs-monolith), [Availability & Reliability](/blog/availability-and-reliability), and [What is Cloud Computing?](/blog/what-is-cloud-computing).
 
 ---
 

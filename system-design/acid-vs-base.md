@@ -1,7 +1,7 @@
 # ACID vs BASE
 
 > ACID and BASE are two opposing models for database transactions. Learn what each guarantees, where they apply, and how to choose between them.
-> **Topic:** System Design · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/acid-vs-base)**
+> **Topic:** System Design · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/acid-vs-base)**
 
 ## Two Models for Data Consistency
 
@@ -140,12 +140,64 @@ This is called **polyglot persistence** — using the right database for each us
 
 ---
 
+## Isolation Levels & Classic Concurrency Anomalies
+
+In system design interviews, simply saying "use ACID" is rarely enough — interviewers often probe **which isolation level** you pick and which bugs it prevents:
+
+| Isolation Level | Dirty Read | Non-Repeatable Read | Phantom Read | Typical Use |
+|---|---|---|---|---|
+| Read Uncommitted | Possible | Possible | Possible | Rarely used |
+| Read Committed | Prevented | Possible | Possible | PostgreSQL default |
+| Repeatable Read | Prevented | Prevented | Prevented in MVCC* | MySQL InnoDB default |
+| Serializable | Prevented | Prevented | Prevented | Ledgers, double-spend checks |
+
+- **Dirty read:** Reading uncommitted changes that another transaction later rolls back.
+- **Non-repeatable read:** Reading the same row twice in one transaction and getting different values because someone committed an update in between.
+- **Phantom read:** Re-running a range query (`WHERE status = 'open'`) and seeing newly inserted rows appear.
+
+*(Note: Even under Snapshot/MVCC Repeatable Read, watch out for **write skew** — two concurrent transactions reading overlapping rows and writing disjoint rows that together violate a business rule. Use `SELECT ... FOR UPDATE`, unique constraints, or `Serializable` when invariants span multiple rows.)*
+
+---
+
+## How ACID Connects to CAP Theorem & Distributed Systems
+
+On a **single database node**, ACID is straightforward. Across **multiple replicas or shards**, network partitions force a trade-off explained by the [CAP Theorem](/blog/cap-theorem):
+
+- **CP systems (strong consistency):** Prefer refusing writes or blocking until a quorum agrees — preserving ACID-like correctness during a partition.
+- **AP systems (availability):** Accept writes locally and reconcile later — classic **BASE** behavior (often using Last-Write-Wins, vector clocks, or CRDTs).
+
+When you need **multi-service transactions** (e.g., charge card → reserve inventory → send receipt), avoid brittle distributed locks (Two-Phase Commit) across microservices. Instead, use the **Saga Pattern** (local ACID transactions coordinated via [Message Queues & Event-Driven Architecture](/blog/message-queues-event-driven) with compensating rollbacks if a downstream step fails) plus **idempotency keys** so retries never double-charge a customer.
+
+---
+
+## Real-World Architecture Example: E-Commerce Checkout
+
+Most production systems apply **ACID and BASE together** in the same request flow:
+
+1. **Product catalog & reviews (BASE):** Served from cache (see [Caching Strategies](/blog/caching-strategies)) or read replicas (see [Database Replication](/blog/database-replication)) — a 2-second lag is harmless.
+2. **Inventory reservation & payment ledger (ACID):** Written inside a PostgreSQL transaction with row-level locking or optimistic versioning (`WHERE version = ?`) so two shoppers never buy the last unit.
+3. **Search index, recommendations & analytics (BASE):** Updated asynchronously through an outbox table + event stream — keeping checkout latency fast and decoupled.
+
+Compare relational and non-relational trade-offs in [SQL vs NoSQL](/blog/sql-vs-nosql), and learn how to keep ACID queries fast at scale in [Database Indexing](/blog/database-indexing).
+
+---
+
+## Common Interview Pitfalls
+
+1. **Confusing "Consistency" in ACID with "Consistency" in CAP:** In ACID, *C* means business/schema invariants stay valid (constraints, foreign keys). In CAP, *C* means every replica returns the most recent committed write (linearizability).
+2. **Thinking NoSQL = no transactions ever:** Modern distributed databases like DynamoDB, MongoDB, and CockroachDB offer tunable consistency or scoped ACID transactions — though cross-partition transactions still cost extra latency.
+3. **Forgetting the Outbox Pattern:** Writing to Postgres *and* publishing to Kafka without an outbox risks dual-write inconsistency if the app crashes between the two calls.
+
+---
+
 ## Key Takeaway
 
-- **ACID** = strong guarantees, correctness first, harder to scale
-- **BASE** = availability first, eventual consistency, scales easily
-- The choice is driven by your data's consistency requirements
-- Most real systems use both — ACID for critical data, BASE for everything else
+- **ACID** = strong guarantees, correctness first, harder to coordinate across regions.
+- **BASE** = availability first, eventual consistency, scales horizontally with lower latency.
+- Know the **four isolation levels** and why the **C** in ACID differs from the **C** in CAP.
+- Most real systems use **both** — ACID for money/inventory/auth, BASE for feeds, caches, search, and analytics.
+
+**Continue learning:** Pair this guide with [CAP Theorem](/blog/cap-theorem), [SQL vs NoSQL](/blog/sql-vs-nosql), [Database Replication](/blog/database-replication), [Database Indexing](/blog/database-indexing), and the broader map in [Introduction to System Design](/blog/introduction-to-system-design).
 
 ---
 

@@ -1,7 +1,7 @@
 # Recursion — Think Like a Computer
 
 > Recursion is one of the hardest concepts to grasp but once it clicks, it unlocks trees, graphs, dynamic programming and more.
-> **Topic:** DSA · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/recursion)**
+> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/recursion)**
 
 ## What is Recursion?
 
@@ -208,12 +208,74 @@ Java and Python don't optimize tail recursion, but languages like Scala, Haskell
 
 ---
 
+## Time & Space Complexity of Recursive Trees
+
+Recursive code hides cost inside the call tree. A fast way to compute complexity is:
+
+- **Time complexity** ≈ `(number of calls) × (work per call)`
+- **Space complexity** ≈ `(maximum call stack depth) × (extra space per frame)` — plus any memo table or output array.
+
+| Pattern | Example | Branching | Depth | Time | Call-Stack Space |
+|---|---|---|---|---|---|
+| Linear recursion | Factorial, linked list reverse | 1 | n | O(n) | O(n) |
+| Logarithmic | Binary search | 1 | log n | O(log n) | O(log n) |
+| Divide & conquer | Merge sort | 2 | log n | O(n log n) | O(log n) |
+| Naive Fibonacci | `fib(n-1) + fib(n-2)` | 2 | n | O(2ⁿ) | O(n) |
+| Subsets / backtracking | Generate all subsets | 2 | n | O(n · 2ⁿ) | O(n) |
+| Permutations | Arrange n distinct items | n shrinking | n | O(n · n!) | O(n) |
+
+Notice the key distinction: naive `fib(n)` takes **exponential time** because it creates ~2ⁿ calls, yet its **space complexity is only O(n)** because only one root-to-leaf path lives on the call stack at a time. Review the fundamentals in [Big-O Notation](/blog/big-o-notation) and divide-and-conquer costs in [Sorting Algorithms](/blog/sorting-algorithms).
+
+---
+
+## Converting Recursion to Iteration
+
+Whenever a tree or linked list can grow very deep (say 100,000+ nodes), Java can hit `StackOverflowError` because the default JVM thread stack is limited (typically ~1 MB). You can convert **any** recursion to iteration by moving the implicit call stack onto the heap with an explicit [stack](/blog/stacks).
+
+```java
+// Iterative inorder traversal — identical order to recursive inorder()
+public List<Integer> inorderIterative(TreeNode root) {
+    List<Integer> result = new ArrayList<>();
+    Deque<TreeNode> stack = new ArrayDeque<>();
+    TreeNode curr = root;
+
+    while (curr != null || !stack.isEmpty()) {
+        while (curr != null) {
+            stack.push(curr);      // mimic descending into left subtree
+            curr = curr.left;
+        }
+        curr = stack.pop();        // process current node
+        result.add(curr.val);
+        curr = curr.right;         // move to right subtree
+    }
+
+    return result;
+}
+```
+
+Both versions run in **O(n) time** and **O(h) space** (where `h` is tree height), except the iterative version stores frames on the heap instead of the fixed JVM thread stack — making it safe for skewed trees of any size.
+
+---
+
+## Debugging Checklist for Recursive Solutions
+
+When a recursive function returns the wrong answer or overflows the stack, walk through these four checks in order:
+
+1. **Verify the base case first:** Does it trigger for the smallest valid inputs (`0`, `1`, `null`, empty string, single-element slice)? Trace `n = 0` and `n = 1` by hand before larger inputs.
+2. **Confirm state strictly shrinks:** Every recursive call must move closer to the base case — e.g., `left` increases, `right` decreases, or a node moves to a child. Watch for `mid = (left + right) / 2` paired with `search(arr, mid, right)` which can loop forever when `right == left + 1`.
+3. **Check for accidental shared mutation:** In backtracking, passing a single `List` means you must **undo** (`remove` last element) after the recursive call and **copy** (`new ArrayList<>(current)`) when storing a valid answer.
+4. **Spot overlapping subproblems:** Draw the call tree for `n = 4` or `n = 5`. If the same arguments appear more than once, add memoization or switch to bottom-up [Dynamic Programming](/blog/dynamic-programming).
+
+---
+
 ## Key Takeaway
 
-- Every recursive function needs a **base case** and moves toward it
-- Draw the call stack when debugging — it makes recursion visual
-- Memoize overlapping subproblems to avoid exponential time
-- Recursion is the foundation of trees, graphs, and dynamic programming
+- Every recursive function needs a **base case** and state that strictly moves toward it.
+- Estimate cost using `(calls × work per call)` for time and `max stack depth` for space.
+- Convert deep recursion to an explicit [stack](/blog/stacks) when `StackOverflowError` is a risk.
+- Memoize overlapping subproblems to collapse exponential trees into linear or polynomial time.
+
+**Continue learning:** Apply recursion to [Trees](/blog/trees), explore choice-and-undo templates in [Backtracking](/blog/backtracking), eliminate redundant calls in [Dynamic Programming](/blog/dynamic-programming), or see the big picture in [Coding Interview Algorithms Guide](/blog/coding-interview-algorithms-guide).
 
 ---
 

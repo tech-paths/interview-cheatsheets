@@ -1,9 +1,11 @@
 # Availability and Reliability
 
 > What availability and reliability mean in distributed systems, how to measure them, and the patterns used to achieve high availability.
-> **Topic:** System Design · **Read time:** 3 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/availability-and-reliability)**
+> **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/availability-and-reliability)**
 
 ## Reliability vs Availability
+
+Engineers often use **availability** and **reliability** interchangeably, but in system design interviews they measure two distinct qualities:
 
 
 ```mermaid
@@ -23,22 +25,39 @@ graph LR
 ```
 
 
-A system can be **available but unreliable** (up but returning wrong data) or **reliable but unavailable** (down for maintenance). You want both.
+- **Availability** asks: *Can users reach the system right now?*
+- **Reliability** asks: *When users reach it, does it do the right thing consistently without losing or corrupting data?*
+
+A payment API that returns `200 OK` while silently dropping writes is **available but unreliable**. A database taken offline for 20 minutes to patch a data bug is **reliable but temporarily unavailable**. Great distributed systems engineer for both — and understand where they trade off during partitions ([CAP Theorem](/blog/cap-theorem)).
 
 ---
 
-## The Nines of Availability
+## The Nines of Availability (and Composite Math)
 
-| Availability | Downtime/year | Downtime/month |
-|---|---|---|
-| 99% | 3.65 days | 7.2 hours |
-| 99.9% | 8.7 hours | 43.8 minutes |
-| 99.99% | 52.6 minutes | 4.4 minutes |
-| 99.999% | 5.3 minutes | 26 seconds |
+| Availability | Downtime / Year | Downtime / Month | Typical Use Case |
+|---|---|---|---|
+| **99% (two nines)** | 3.65 days | 7.2 hours | Internal tools, side projects |
+| **99.9% (three nines)** | 8.7 hours | 43.8 minutes | Standard SaaS apps |
+| **99.99% (four nines)** | 52.6 minutes | 4.4 minutes | E-commerce, fintech APIs |
+| **99.999% (five nines)** | 5.3 minutes | 26 seconds | Core payments, telecom, cloud DNS |
+
+**The hidden math of dependencies:**
+Every additional `9` multiplies engineering cost significantly — AND dependent services compound **downward**:
+- Two services in **series** (both must succeed), each at `99.9%`, yield `0.999 × 0.999 = 99.8%` (~17.5 hours downtime/year).
+- Two identical services in **parallel** (either can serve), each at `99.9%`, yield `1 - (0.001 × 0.001) = 99.9999%`.
+
+That is why chaining 10 synchronous [microservices](/blog/microservices-vs-monolith) without fallbacks destroys uptime, while asynchronous [message queues](/blog/message-queues-event-driven) keep critical flows isolated.
+
+### SLI, SLO, and SLA
+- **SLI (Indicator):** The exact metric you measure (e.g., percentage of non-5xx requests faster than `300 ms`).
+- **SLO (Objective):** Your internal reliability target (e.g., `99.95%` monthly success rate). The remaining `0.05%` is your **error budget** for shipping risky releases.
+- **SLA (Agreement):** The external contract with customers — usually looser than the SLO, with refunds or credits if breached.
 
 ---
 
-## Eliminating Single Points of Failure
+## Eliminating Single Points of Failure (SPOF)
+
+A Single Point of Failure is any component whose crash brings down the entire system.
 
 
 ```mermaid
@@ -58,6 +77,12 @@ graph TD
     style Good fill:#d1fae5
 ```
 
+
+Walk through every layer of your diagram during an interview and ask *"What happens if this box disappears?"*:
+- **App servers:** Multiple stateless nodes behind a [load balancer](/blog/load-balancing) across at least 2–3 availability zones.
+- **Database:** Primary + standby replica ([Database Replication](/blog/database-replication)) with automated leader promotion and tested daily backups.
+- **Network/DNS:** Multi-AZ routing, [CDNs](/blog/cdn-explained), and redundant DNS providers ([DNS Explained](/blog/dns-explained)).
+- **Shared cache:** Redis Sentinel or Cluster rather than a single unbacked node ([Caching Strategies](/blog/caching-strategies)).
 
 ---
 
@@ -81,9 +106,14 @@ graph LR
 ```
 
 
+- **Active-Passive (hot/warm standby):** One node handles 100% of traffic while the standby receives replication and monitors heartbeats. Simpler conflict resolution (great for relational databases), slightly slower failover (seconds to minutes).
+- **Active-Active:** All nodes serve traffic simultaneously. Zero wasted standby capacity and near-instant failover, but multi-region writes introduce conflict resolution challenges (timestamps, CRDTs, or last-write-wins).
+
 ---
 
 ## Circuit Breaker Pattern
+
+When a downstream dependency slows down, threads pile up waiting for timeouts and crash the *caller* too — a **cascading failure**. A circuit breaker isolates the blast radius:
 
 
 ```mermaid
@@ -99,6 +129,8 @@ stateDiagram-v2
 ```
 
 
+Combine circuit breakers with **timeouts**, **exponential backoff + jitter** on retries (so retrying clients don't create a thundering herd), **bulkheads** (separate thread/connection pools per dependency), and **[rate limiting](/blog/rate-limiting)**.
+
 ---
 
 ## Health Check Flow
@@ -110,7 +142,7 @@ sequenceDiagram
     participant S1 as Server 1 OK
     participant S2 as Server 2 Down
     participant Alert as Alert System
-    loop Every 10s
+    loop Every 10 seconds
         LB->>S1: GET /health
         S1-->>LB: 200 OK
         LB->>S2: GET /health
@@ -138,16 +170,27 @@ graph LR
 ```
 
 
+In modern cloud engineering, **lowering MTTR beats chasing infinite MTBF**. Bugs and cloud zone outages will always happen; teams with automated rollbacks, clear dashboards, feature flags, and rehearsed runbooks recover in 2 minutes instead of 2 hours.
+
 ---
+
+## Graceful Degradation Examples
+
+When a system hits partial failure, degrade non-essential features instead of returning a blank error page:
+- **E-commerce:** Recommendation engine down → show cached bestsellers; checkout still works.
+- **Video streaming:** Adaptive bitrate drops from 4K to 720p instead of buffering endlessly.
+- **Social feed:** Real-time ranking fails → serve chronological or cached feed entries.
 
 ## Key Takeaway
 
-High availability requires all of these together:
-1. **Redundancy** at every layer — no SPOFs
-2. **Automatic failover** when components fail
-3. **Health checks** to detect failures fast
-4. **Circuit breakers** to prevent cascade failures
-5. **Graceful degradation** — serve partial functionality under failure
+High availability is achieved by combining **five practices together**:
+1. **Redundancy** at every layer — eliminate SPOFs across zones
+2. **Automatic failover** (active-passive or active-active) with tested backups
+3. **Health checks** that detect failures fast and drain gracefully
+4. **Resilience patterns** — timeouts, jittered retries, circuit breakers, rate limiters
+5. **Graceful degradation** and **low MTTR** so users stay productive when something inevitably breaks
+
+Next up: [CAP Theorem Explained Simply](/blog/cap-theorem) and [Back-of-the-Envelope Estimation](/blog/back-of-envelope-estimation).
 
 ---
 

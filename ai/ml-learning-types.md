@@ -1,7 +1,7 @@
 # Supervised vs Unsupervised vs Reinforcement Learning
 
 > The three fundamental paradigms of machine learning — what they are, how they differ, and which real-world problems each one solves.
-> **Topic:** AI / ML · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/ml-learning-types)**
+> **Topic:** AI / ML · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/ml-learning-types)**
 
 ## The Three Paradigms
 
@@ -10,12 +10,9 @@ All of machine learning falls into three categories based on **how the model lea
 
 ```mermaid
 graph TD
-    ML[Machine Learning] --> SL[Supervised Learning
-Labeled data]
-    ML --> UL[Unsupervised Learning
-No labels]
-    ML --> RL[Reinforcement Learning
-Rewards and penalties]
+    ML[Machine Learning] --> SL[Supervised Learning — Labeled data]
+    ML --> UL[Unsupervised Learning — No labels]
+    ML --> RL[Reinforcement Learning — Rewards and penalties]
     SL --> S1[Classification]
     SL --> S2[Regression]
     UL --> U1[Clustering]
@@ -210,13 +207,56 @@ This is how GPT, BERT, and all modern LLMs are trained. It scales to internet-sc
 
 ---
 
+## How to Pick the Right Paradigm in Production
+
+When you face a new ML problem, walk through this checklist before writing any training code:
+
+1. **Do you already have reliable input → output labels?** Start with **supervised learning** (gradient-boosted trees for tabular data, fine-tuned encoders for text). Most real-world ROI comes here.
+2. **Do you have lots of raw data, but no labels?** Use **unsupervised learning** to cluster, detect anomalies, or compress features — or generate pseudo-labels via active learning before labeling the highest-uncertainty rows.
+3. **Are you dealing with sequential decisions where feedback arrives later?** Only then reach for **reinforcement learning** (or contextual bandits for simpler recommenders). RL is notoriously sample-inefficient and fragile to reward hacking.
+4. **Do you have internet-scale unlabeled text, code, or images?** Pretrain with **self-supervised learning**, then align with supervised fine-tuning (SFT) and RLHF/DPO — the recipe behind modern LLMs. See [How LLMs Work](/blog/how-llms-work) and [Transformers](/blog/transformers).
+
+| Signal in the Problem | Best Starting Paradigm | Common Mistake |
+|---|---|---|
+| Historical outcomes stored in SQL | Supervised (XGBoost / Logistic Reg) | Jumping straight to deep learning |
+| Unknown customer segments or outliers | Unsupervised (K-Means / Isolation Forest) | Treating clusters as ground-truth labels without validation |
+| Repeated actions change future state | Reinforcement Learning / Bandits | Using static offline accuracy to measure dynamic policy |
+| Massive raw text / semantic matching | Self-supervised + [Embeddings & Vector Search](/blog/embeddings-vector-search) | Training from scratch instead of using pretrained models |
+
+---
+
+## Evaluation Metrics & Common Pitfalls
+
+Picking the paradigm is only half the job — **measuring the wrong metric silently ruins production models**:
+
+- **Supervised classification:** On imbalanced data (like 0.5% fraud), a model that always predicts "not fraud" gets **99.5% accuracy** and is completely useless. Use **precision, recall, F1, and PR-AUC** instead.
+- **Supervised regression:** Watch **RMSE** when large errors are catastrophic, and **MAE** when you want robustness to outliers. Always compare against a naive baseline (e.g., predicting the mean or last week's value).
+- **Unsupervised clustering:** There are no labels, so evaluate with internal metrics (silhouette score, elbow curve) **plus** human spot-checks on whether the clusters actually drive different product actions.
+- **Data leakage:** Never fit scalers, PCA, or target encoders on the full dataset before splitting train/validation/test — that inflates offline metrics and fails in production.
+- **Reinforcement learning reward hacking:** If you reward a game agent solely for points, it may learn to loop on a bonus item forever instead of finishing the level. Carefully inspect agent trajectories, not just average reward.
+- **Concept drift:** Real-world distributions shift over time (user behavior, fraud tactics, pricing). Monitor prediction distributions and schedule periodic retraining rather than treating training as a one-off event.
+
+---
+
+## Semi-Supervised & Hybrid Pipelines
+
+Real production stacks rarely stay pure. A common enterprise pattern combines paradigms:
+
+1. **Self-supervised embeddings** turn raw documents or images into dense vectors (see [RAG Explained](/blog/rag-explained)).
+2. **Unsupervised clustering** groups similar support tickets to discover emerging categories automatically.
+3. **Human annotators** label a small, diverse sample — then a **supervised classifier** handles 95% of incoming volume cheaply, routing low-confidence cases back for review.
+
+---
+
 ## Key Takeaway
 
-- **Supervised** — labeled data, predict output (classification/regression)
-- **Unsupervised** — no labels, find hidden structure (clustering/compression)
-- **Reinforcement** — learn by trial and error with rewards
-- **Self-supervised** — create labels from data itself (how LLMs are trained)
-- Most production ML is supervised — it's the most reliable when you have labeled data
+- **Supervised** — labeled data, predict output (classification/regression); the workhorse of production ML.
+- **Unsupervised** — no labels, find hidden structure (clustering/compression/anomaly detection).
+- **Reinforcement** — learn sequential policies by trial and error with delayed rewards.
+- **Self-supervised** — create labels from raw data itself (the engine behind LLMs).
+- Always pick the **simplest paradigm and strongest evaluation metric** that matches your data and feedback loop.
+
+**Continue learning:** Start from the big picture in [What is AI?](/blog/what-is-ai) and [AI vs ML vs Deep Learning](/blog/ml-vs-dl-vs-ai), build intuition inside [Neural Networks](/blog/neural-networks), or see how self-supervised pretraining powers [How LLMs Work](/blog/how-llms-work), [Transformers](/blog/transformers), and [RAG Explained](/blog/rag-explained).
 
 ---
 

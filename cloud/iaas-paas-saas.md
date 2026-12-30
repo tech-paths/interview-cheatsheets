@@ -1,7 +1,7 @@
 # IaaS vs PaaS vs SaaS Explained
 
 > IaaS, PaaS, and SaaS are the three layers of cloud services. Understanding the difference helps you choose the right tool and have better architecture conversations.
-> **Topic:** Cloud & DevOps · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/iaas-paas-saas)**
+> **Topic:** Cloud & DevOps · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/iaas-paas-saas)**
 
 ## The Pizza Analogy
 
@@ -201,13 +201,36 @@ You don't have to pick one — use the right model for each component.
 
 ---
 
+## Hidden Models: CaaS, Serverless (FaaS) & BaaS
+
+Modern cloud stacks sit between IaaS and PaaS with three specialized layers you'll hear in architecture reviews:
+
+| Model | Full Name | Examples | What It Abstracts |
+|---|---|---|---|
+| **CaaS** | Containers as a Service | AWS ECS/Fargate, Google Cloud Run | Runs your [Docker](/blog/docker-explained) containers without managing VM patching or [Kubernetes](/blog/kubernetes-explained) control planes |
+| **FaaS / Serverless** | Functions as a Service | AWS Lambda, Cloudflare Workers | Event-driven code execution; scales to zero, billed per millisecond |
+| **BaaS** | Backend as a Service | Supabase, Firebase, Auth0 | Ready-made Postgres/NoSQL DBs, auth, file storage, and real-time APIs |
+
+---
+
+## Common Trade-Offs & Migration Traps
+
+1. **Vendor lock-in vs velocity:** PaaS and BaaS cut launch time from weeks to hours, but proprietary queues, edge bindings, or auth APIs raise migration costs later. Keep core business logic framework-agnostic and containerize when portability matters.
+2. **The PaaS scaling cliff:** PaaS feels cheapest at launch — then egress fees, per-seat pricing, or dedicated instance markups spike at high traffic. Many teams migrate heavy compute or bandwidth workloads from PaaS onto IaaS/CaaS once monthly spend exceeds a few thousand dollars (while keeping static frontends on edge PaaS).
+3. **Underestimating IaaS "hidden tax":** Raw EC2 VMs look cheap on the pricing page, until you factor in OS patching, load balancers, log shipping, backups, on-call rotations, and security audits — often costing more in engineering salaries than the PaaS bill it replaced.
+4. **Compliance & data residency:** Regulated industries (HIPAA, PCI-DSS, SOC 2) require strict verification of the **Shared Responsibility Model** — even on SaaS, *you* still own user permissions, MFA, and data retention policies. See [What is Cloud Computing?](/blog/what-is-cloud-computing).
+
+---
+
 ## Key Takeaway
 
-- **IaaS** — raw VMs, you manage OS and above, maximum control
-- **PaaS** — deploy code, platform manages everything else, fastest to ship
-- **SaaS** — use software, manage nothing, best for non-core tools
-- Most companies use all three — match the model to the use case
-- For new projects: start with PaaS, move to IaaS only when you need the control
+- **IaaS** — raw VMs, storage, and networking; you manage OS and above for maximum control.
+- **PaaS** — deploy code, platform handles runtime, TLS, and scaling; fastest path to ship.
+- **SaaS** — consume finished software via browser/API; reserve for non-differentiating tools.
+- **CaaS / Serverless / BaaS** fill the sweet spot between raw VMs and fully managed SaaS.
+- Most companies blend all models — start with **PaaS/SaaS** to ship fast, and drop to **CaaS or IaaS** only when cost, compliance, or custom networking demands it.
+
+**Continue learning:** Pair this guide with [What is Cloud Computing?](/blog/what-is-cloud-computing), explore real services in [AWS Core Services](/blog/aws-core-services), package portable workloads with [Docker Explained](/blog/docker-explained) and [Kubernetes Explained](/blog/kubernetes-explained), and plan growth in [Vertical vs Horizontal Scaling](/blog/scalability-vertical-vs-horizontal) and [CI/CD Pipelines](/blog/cicd-pipelines).
 
 ---
 

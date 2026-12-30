@@ -1,7 +1,7 @@
 # Docker Explained — Containers from Scratch
 
 > Docker solved the 'works on my machine' problem. Learn how containers work, why they matter, and how to use them effectively.
-> **Topic:** Cloud & DevOps · **Read time:** 4 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/docker-explained)**
+> **Topic:** Cloud & DevOps · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/docker-explained)**
 
 ## The Problem Docker Solved
 
@@ -271,14 +271,44 @@ Result: production image is 200MB instead of 1GB — only the built output, no d
 
 ---
 
+## Volumes & Networking Basics
+
+Containers are **ephemeral** — when a container stops and is removed, anything written inside its writable layer disappears. Two concepts make Docker usable for real services:
+
+- **Volumes (persistent data):** Named volumes (`postgres_data:/var/lib/postgresql/data`) live outside the container lifecycle on the host, so database rows survive restarts and image upgrades. Bind mounts (`./src:/app/src`) map a local folder for hot-reload development.
+- **Bridge networks (service discovery):** Docker Compose automatically places all services on an isolated network where containers reach each other **by service name** (`db:5432`, `cache:6379`) — never `localhost` (inside a container, `localhost` points to *that container itself*, not the host or sibling containers!).
+
+---
+
+## Production Docker Best Practices (and Common Mistakes)
+
+1. **Always add a `.dockerignore` file:** Exclude `node_modules`, `.git`, `.env*`, and build artifacts. Without it, `COPY . .` bloats the build context, leaks local secrets into image layers, and breaks layer caching.
+2. **Never run as `root` in production:** Create a dedicated non-root user (`USER node` or `adduser -S appuser`) so a container escape or RCE doesn't hand attackers root privileges.
+3. **Never bake secrets into `Dockerfile` `ENV` or `ARG`:** Anyone with `docker history` or registry pull access can read layer metadata. Inject secrets at runtime via orchestrator secrets or environment injection.
+4. **Pin base image tags:** Prefer `node:22-alpine` (or a specific SHA digest) over `node:latest` so builds stay reproducible across CI and production.
+5. **Handle `SIGTERM` cleanly:** Use the **exec form** `CMD ["node", "server.js"]` (not shell form `CMD node server.js`) so your app runs as PID 1 and receives shutdown signals during deploys — preventing dropped in-flight requests.
+6. **Add health checks and resource limits:** Define `HEALTHCHECK` plus CPU/memory limits so a single runaway container can't starve its neighbors on the host.
+
+---
+
+## From One Container to Production Scale
+
+Docker excels at packaging and running single-host services. Once you need zero-downtime rolling deploys, autoscaling, self-healing restarts across multiple servers, and automated pipelines:
+
+- Compare kernel-level isolation trade-offs in [Docker vs Virtual Machines](/blog/docker-vs-vms).
+- Automate image builds, security scans, and pushes in [CI/CD Pipelines](/blog/cicd-pipelines).
+- Orchestrate containers across a cluster in [Kubernetes Explained](/blog/kubernetes-explained).
+- Decide whether containers should run a single modular service or distributed services in [Microservices vs Monolith](/blog/microservices-vs-monolith), and map where managed container platforms fit in [IaaS vs PaaS vs SaaS](/blog/iaas-paas-saas) and [AWS Core Services](/blog/aws-core-services).
+
+---
+
 ## Key Takeaway
 
-- Containers package app + dependencies → run identically everywhere
-- Containers are lighter than VMs — MBs vs GBs, seconds vs minutes startup
-- **Dockerfile** defines how to build an image
-- **Docker Compose** orchestrates multi-container apps locally
-- **Multi-stage builds** keep production images small
-- Docker is the foundation for Kubernetes and cloud-native deployments
+- Containers package app + runtime + dependencies → eliminate "works on my machine" drift.
+- Containers share the host Linux kernel — MBs instead of GBs, seconds instead of minutes to boot.
+- **Layer caching**, **`.dockerignore`**, **multi-stage builds**, and **non-root users** are essential for lean, safe images.
+- Use **volumes** for persistent state and **Compose service names** (not `localhost`) for container-to-container networking.
+- Docker is the building block for [CI/CD Pipelines](/blog/cicd-pipelines), [Kubernetes](/blog/kubernetes-explained), and modern [Cloud Computing](/blog/what-is-cloud-computing).
 
 ---
 
