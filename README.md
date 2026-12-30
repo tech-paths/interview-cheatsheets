@@ -41,7 +41,7 @@ flowchart LR
 |---|---|---|
 | [Top 10 Data Structures for Coding Interviews](./dsa/top-data-structures-interviews.md) | A visual, interview-focused guide to the 10 data structures every software engineer must know — with a selection flowchart, Big-O cheat sheet, problem triggers, and study order. | 6 min read |
 | [Algorithms for Coding Interviews — Complete Pattern Guide](./dsa/coding-interview-algorithms-guide.md) | Master the core algorithm patterns that solve the vast majority of coding interview problems — with a constraint-to-complexity cheat sheet, decision flowchart, and links to every deep dive. | 6 min read |
-| [Strings — Manipulation and Patterns](./dsa/strings.md) | Strings are in almost every coding interview. Master the core techniques — sliding window, two pointers, hashing — and you'll handle any string problem. | 6 min read |
+| [Strings — Manipulation and Patterns](./dsa/strings.md) | Strings are in almost every coding interview. Master the core techniques — sliding window, two pointers, hashing — and you'll handle any string problem. | 7 min read |
 | [Sorting Algorithms — Bubble to Quick Sort](./dsa/sorting-algorithms.md) | Every developer should understand sorting algorithms — not just to use them, but to understand the trade-offs that apply to all algorithm design. | 7 min read |
 | [Binary Search — Beyond the Basics](./dsa/binary-search.md) | Binary search is more than just searching a sorted array. It's a thinking pattern that applies to a huge range of problems. | 7 min read |
 | [Queues — FIFO, Deque and Priority Queue](./dsa/queues.md) | Queues power BFS, task scheduling, and rate limiting. Learn the three types of queues and when to use each. | 8 min read |

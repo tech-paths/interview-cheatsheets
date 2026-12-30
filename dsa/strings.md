@@ -1,7 +1,7 @@
 # Strings — Manipulation and Patterns
 
 > Strings are in almost every coding interview. Master the core techniques — sliding window, two pointers, hashing — and you'll handle any string problem.
-> **Topic:** DSA · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/strings)**
+> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/strings)**
 
 ## Strings in Memory
 
@@ -297,13 +297,24 @@ private int expand(String s, int left, int right) {
 
 ---
 
+## Common String Interview Pitfalls
+
+1. **Comparing strings with `==` instead of `.equals()` in Java:** `==` compares object references, not character content — always use `s1.equals(s2)` (or `Objects.equals(s1, s2)` when `null` is possible).
+2. **Assuming `new int[26]` works for arbitrary Unicode / digits:** `s.charAt(i) - 'a'` throws `ArrayIndexOutOfBoundsException` on uppercase letters, spaces, or emoji. Use a `HashMap<Character, Integer>` (see [Hash Tables](/blog/hash-tables)) whenever the alphabet isn't guaranteed lowercase ASCII.
+3. **Forgetting `split(" ")` produces empty tokens on multiple spaces:** Use `s.trim().split("\\s+")` when collapsing whitespace, and note `split(".")` treats `.` as a regex wildcard (escape as `"\\."`).
+4. **Calling `s.substring()` repeatedly inside heavy loops:** Remember `substring` copies characters in modern Java (`O(k)` time & allocation). Prefer passing `(left, right)` indices until you need the final answer!
+
+---
+
 ## Key Takeaway
 
-- Strings are immutable — use `StringBuilder` not `+=` in loops
-- **Two pointers** — palindromes, reversal, comparison from both ends
-- **Sliding window** — longest/shortest substring with constraints
-- **Hashing/Counter** — anagrams, frequency problems
+- Strings are immutable — use `StringBuilder` not `+=` in loops (avoid hidden `O(n²)` copies; see [Big-O Notation](/blog/big-o-notation)).
+- **[Two pointers](/blog/two-pointers)** — palindromes, reversal, comparison from both ends.
+- **[Sliding window](/blog/sliding-window)** — longest/shortest substring with constraints.
+- **[Hashing / frequency counts](/blog/hash-tables)** — anagrams and grouping; **[Tries](/blog/tries)** for autocomplete and prefix matching.
 - Always clarify: ASCII or Unicode? Case sensitive? What counts as a valid character?
+
+**Continue learning:** Pair string patterns with [Arrays](/blog/arrays), [Two Pointers](/blog/two-pointers), [Sliding Window](/blog/sliding-window), [Hash Tables](/blog/hash-tables), and [Tries](/blog/tries) — or review the complete prep map in [Coding Interview Algorithms Guide](/blog/coding-interview-algorithms-guide).
 
 ---
 
