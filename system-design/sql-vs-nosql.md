@@ -1,6 +1,6 @@
-# SQL vs NoSQL Databases: Which Should You Choose for System Design?
+# SQL vs NoSQL Databases: How to Choose for System Design
 
-> A complete guide to choosing between relational (SQL) and non-relational (NoSQL) databases. Compare ACID vs BASE, scaling strategies, and real-world database examples.
+> Compare relational (SQL) and NoSQL databases for system design. Learn ACID vs BASE trade-offs, scaling strategies, and when to pick each.
 > **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/sql-vs-nosql)**
 
 ## The Core Difference
@@ -209,4 +209,4 @@ A common interview myth is "SQL can't scale." Modern teams push PostgreSQL to te
 
 ---
 
-📌 **Full visual guide & structured path:** [TechPaths — SQL vs NoSQL Databases: Which Should You Choose for System Design?](https://www.techpaths.dev/blog/sql-vs-nosql) · [Browse Learning Paths](https://www.techpaths.dev/learn)
+📌 **Full visual guide & structured path:** [TechPaths — SQL vs NoSQL Databases: How to Choose for System Design](https://www.techpaths.dev/blog/sql-vs-nosql) · [Browse Learning Paths](https://www.techpaths.dev/learn)

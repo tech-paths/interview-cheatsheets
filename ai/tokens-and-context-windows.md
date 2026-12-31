@@ -1,7 +1,7 @@
 # Tokens and Context Windows
 
 > Tokens are the currency of LLMs. Understanding how tokenization works and what context windows mean is essential for building with AI.
-> **Topic:** AI / ML · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/tokens-and-context-windows)**
+> **Topic:** AI / ML · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/tokens-and-context-windows)**
 
 ## What is a Token?
 
@@ -145,6 +145,24 @@ public class TokenCounter {
     }
 }
 ```
+
+---
+
+## Practical Context Budgeting Checklist (Production Apps)
+
+When designing a real chat or [RAG](/blog/rag-explained) endpoint, allocate explicit **token slices** instead of letting user history crowd out your instructions or answer:
+
+1. **System prompt (fixed):** ~300–800 tokens — put **static content first** so provider **prompt caching** hits on every call!
+2. **Retrieved context (capped):** ~2,000–6,000 tokens — limit chunk count and rerank before packing; quality beats raw volume.
+3. **Conversation history (sliding):** Last `6–10` turns verbatim + a 200-token rolling summary of older turns.
+4. **Reserved output headroom (`max_tokens`):** Always leave explicit room (e.g., `1,000–4,000` tokens) so responses never truncate mid-sentence or mid-JSON.
+5. **Reasoning tokens count too:** On reasoning models (`o1`/`o3`/thinking-mode APIs), hidden internal thinking tokens are billed as **output tokens** and consume the same budget — track them separately in your cost logs!
+
+## Common Tokenization Mistakes
+
+- **Splitting RAG chunks by *characters* instead of *tokens*:** A 1,000-character JSON snippet eats far more tokens than 1,000 characters of English prose — measure chunk sizes with a real tokenizer.
+- **Hardcoding one tokenizer across providers:** OpenAI, Anthropic, Gemini, and Llama use different vocabularies (sizes vary from ~32k to 200k tokens). Always count using the *target* model's tokenizer or API endpoint.
+- **Putting timestamps or random IDs at the start of system prompts:** Changing even 1 character at the prefix **invalidates prompt caching** for the entire rest of the prompt — move dynamic metadata to the *end*!
 
 ## Key Takeaway
 

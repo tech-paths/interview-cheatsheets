@@ -1,7 +1,7 @@
 # Structured Outputs and JSON Mode
 
 > Getting LLMs to return reliable, parseable data is critical for production applications. Learn how structured outputs and JSON mode work.
-> **Topic:** AI / ML · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/structured-outputs-json-mode)**
+> **Topic:** AI / ML · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/structured-outputs-json-mode)**
 
 ## The Problem with Unstructured LLM Output
 
@@ -191,6 +191,15 @@ except ValidationError as e:
 | **Exact schema / types** | No | Yes | Yes (strict mode) |
 | **Best suited for** | Quick legacy APIs | Data extraction, UI JSON, classification | Executing external tools/APIs |
 | **Handles multi-step actions** | Manual | Manual | Built-in loop ([guide](/blog/function-calling-tool-use)) |
+
+---
+
+## Common Production Pitfalls (And How to Avoid Them)
+
+1. **Expecting schema enforcement to stop hallucinations:** A required `invoice_date: str` field forces the model to *emit a string* — if the PDF doesn't contain a date, it may invent today's date! Always make optional/missing values **nullable** (`str | None`) and instruct the model to return `null` when unsure.
+2. **Breaking strict-mode schema rules:** Strict JSON Schema modes typically reject open-ended dicts (`dict[str, Any]`), require `additionalProperties: false`, and require every property to appear in `required` (using `["string", "null"]` for optional fields). Keep Pydantic/Zod models explicit and flat.
+3. **Forgetting streaming trade-offs:** Constrained JSON is great once complete, yet streaming half-finished JSON straight to a UI needs a **partial JSON parser** (or wrapping prose before JSON) so users don't stare at a blank spinner during long extractions.
+4. **Skipping post-parse domain checks:** Schema validation checks types, *not* business invariants (e.g., `end_date > start_date`, valid currency codes, or referenced IDs actually existing in Postgres). Always validate against your DB and domain rules before committing writes!
 
 ## Key Takeaway
 

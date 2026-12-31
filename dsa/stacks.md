@@ -1,7 +1,7 @@
 # Stacks — LIFO and Real-World Uses
 
 > Stacks are everywhere — your browser's back button, function call management, undo/redo. Learn how they work and how to use them to solve problems.
-> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/stacks)**
+> **Topic:** DSA · **Read time:** 9 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/stacks)**
 
 ## What is a Stack?
 
@@ -23,6 +23,9 @@ graph TD
 ---
 
 ## Core Operations — All O(1)
+
+
+**Java:**
 
 ```java
 class Stack {
@@ -53,6 +56,30 @@ class Stack {
     }
 }
 ```
+
+**Python:**
+
+```python
+class Stack:
+    def __init__(self) -> None:
+        self._data: list[int] = []
+
+    def push(self, val: int) -> None:
+        self._data.append(val)  # O(1) amortized
+
+    def pop(self) -> int:
+        return self._data.pop()  # O(1)
+
+    def peek(self) -> int:
+        return self._data[-1]    # O(1) — look without removing
+
+    def is_empty(self) -> bool:
+        return len(self._data) == 0
+
+    def size(self) -> int:
+        return len(self._data)
+```
+
 
 In Java, avoid the legacy `java.util.Stack` class in production and modern interviews — it extends `Vector`, so **every method is `synchronized`**, adding unnecessary locking overhead in single-threaded code. Prefer `Deque<Integer> stack = new ArrayDeque<>()` (`push`, `pop`, `peek`).
 
@@ -101,6 +128,9 @@ foo returns → Stack: [main]
 ## Classic Stack Problems
 
 ### Valid Parentheses
+
+**Java:**
+
 ```java
 public boolean isValid(String s) {
     Stack<Character> stack = new Stack<>();
@@ -124,7 +154,32 @@ public boolean isValid(String s) {
 // isValid("([)]")    -> false
 ```
 
+**Python:**
+
+```python
+def is_valid(s: str) -> bool:
+    stack: list[str] = []
+    pairs = {")": "(", "}": "{", "]": "["}
+    openers = set(pairs.values())
+
+    for ch in s:
+        if ch in openers:
+            stack.append(ch)
+        elif ch in pairs:
+            if not stack or stack.pop() != pairs[ch]:
+                return False
+
+    return not stack
+
+# is_valid("()[]{}")  -> True
+# is_valid("([)]")    -> False
+```
+
+
 ### Evaluate Reverse Polish Notation
+
+**Java:**
+
 ```java
 public int evalRPN(String[] tokens) {
     Stack<Integer> stack = new Stack<>();
@@ -148,7 +203,38 @@ public int evalRPN(String[] tokens) {
 // evalRPN(new String[]{"2","1","+","3","*"})  -> (2+1)*3 = 9
 ```
 
+**Python:**
+
+```python
+def eval_rpn(tokens: list[str]) -> int:
+    stack: list[int] = []
+    operators = {"+", "-", "*", "/"}
+
+    for token in tokens:
+        if token in operators:
+            b = stack.pop()
+            a = stack.pop()
+            if token == "+":
+                stack.append(a + b)
+            elif token == "-":
+                stack.append(a - b)
+            elif token == "*":
+                stack.append(a * b)
+            else:
+                stack.append(int(a / b))  # truncate toward zero
+        else:
+            stack.append(int(token))
+
+    return stack.pop()
+
+# eval_rpn(["2", "1", "+", "3", "*"])  -> (2+1)*3 = 9
+```
+
+
 ### Monotonic Stack — Next Greater Element
+
+**Java:**
+
 ```java
 public int[] nextGreater(int[] arr) {
     int[] result = new int[arr.length];
@@ -168,6 +254,25 @@ public int[] nextGreater(int[] arr) {
 
 // nextGreater(new int[]{2, 1, 2, 4, 3})  -> [4, 2, 4, -1, -1]
 ```
+
+**Python:**
+
+```python
+def next_greater(arr: list[int]) -> list[int]:
+    result = [-1] * len(arr)
+    stack: list[int] = []  # stores indices
+
+    for i, val in enumerate(arr):
+        while stack and arr[stack[-1]] < val:
+            idx = stack.pop()
+            result[idx] = val  # val is the next greater for idx
+        stack.append(i)
+
+    return result
+
+# next_greater([2, 1, 2, 4, 3])  -> [4, 2, 4, -1, -1]
+```
+
 
 
 ```mermaid
@@ -216,6 +321,9 @@ Every recursive function implicitly uses the runtime **call stack** (see [Recurs
 
 ## Min Stack — O(1) Minimum
 
+
+**Java:**
+
 ```java
 class MinStack {
     private Deque<Integer> stack;
@@ -242,6 +350,28 @@ class MinStack {
     }
 }
 ```
+
+**Python:**
+
+```python
+class MinStack:
+    def __init__(self) -> None:
+        self._stack: list[int] = []
+        self._min_stack: list[int] = []  # tracks minimums
+
+    def push(self, val: int) -> None:
+        self._stack.append(val)
+        min_val = val if not self._min_stack else min(val, self._min_stack[-1])
+        self._min_stack.append(min_val)
+
+    def pop(self) -> None:
+        self._stack.pop()
+        self._min_stack.pop()
+
+    def get_min(self) -> int:
+        return self._min_stack[-1]       # O(1)!
+```
+
 
 ---
 

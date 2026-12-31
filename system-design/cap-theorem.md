@@ -1,6 +1,6 @@
-# CAP Theorem Explained Simply: CP vs AP in Distributed Systems
+# CAP Theorem Explained: CP vs AP in Distributed Systems
 
-> Struggling with the CAP theorem? Learn why you must choose between Consistency and Availability (CP vs AP), with real-world database examples like Cassandra and MongoDB.
+> Learn why distributed databases must choose between Consistency and Availability (CP vs AP) during partitions, with real-world DB examples.
 > **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/cap-theorem)**
 
 ## What is the CAP Theorem?
@@ -166,4 +166,4 @@ Explore next: [Consistent Hashing](/blog/consistent-hashing), [ACID vs BASE](/bl
 
 ---
 
-📌 **Full visual guide & structured path:** [TechPaths — CAP Theorem Explained Simply: CP vs AP in Distributed Systems](https://www.techpaths.dev/blog/cap-theorem) · [Browse Learning Paths](https://www.techpaths.dev/learn)
+📌 **Full visual guide & structured path:** [TechPaths — CAP Theorem Explained: CP vs AP in Distributed Systems](https://www.techpaths.dev/blog/cap-theorem) · [Browse Learning Paths](https://www.techpaths.dev/learn)

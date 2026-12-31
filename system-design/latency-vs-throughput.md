@@ -1,4 +1,4 @@
-# Latency vs Throughput
+# Latency vs Throughput — System Design Performance Guide
 
 > Two of the most important performance metrics in system design — what they mean, how they differ, and how to optimize for each.
 > **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/latency-vs-throughput)**
@@ -213,4 +213,4 @@ Always state both your latency target (`p99`) and throughput target (`RPS`) at t
 
 ---
 
-📌 **Full visual guide & structured path:** [TechPaths — Latency vs Throughput](https://www.techpaths.dev/blog/latency-vs-throughput) · [Browse Learning Paths](https://www.techpaths.dev/learn)
+📌 **Full visual guide & structured path:** [TechPaths — Latency vs Throughput — System Design Performance Guide](https://www.techpaths.dev/blog/latency-vs-throughput) · [Browse Learning Paths](https://www.techpaths.dev/learn)

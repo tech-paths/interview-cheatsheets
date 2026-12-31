@@ -1,4 +1,4 @@
-# Load Balancing in System Design: Algorithms and Architecture Patterns
+# Load Balancing: Algorithms and System Design Patterns
 
 > Discover how load balancers scale distributed systems. Learn core load balancing algorithms like Round Robin, Least Connections, and Consistent Hashing.
 > **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/load-balancing)**
@@ -190,4 +190,4 @@ Next up: [Availability and Reliability](/blog/availability-and-reliability) and 
 
 ---
 
-📌 **Full visual guide & structured path:** [TechPaths — Load Balancing in System Design: Algorithms and Architecture Patterns](https://www.techpaths.dev/blog/load-balancing) · [Browse Learning Paths](https://www.techpaths.dev/learn)
+📌 **Full visual guide & structured path:** [TechPaths — Load Balancing: Algorithms and System Design Patterns](https://www.techpaths.dev/blog/load-balancing) · [Browse Learning Paths](https://www.techpaths.dev/learn)

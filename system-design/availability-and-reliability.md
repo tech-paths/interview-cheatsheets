@@ -1,7 +1,7 @@
 # Availability and Reliability
 
 > What availability and reliability mean in distributed systems, how to measure them, and the patterns used to achieve high availability.
-> **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/availability-and-reliability)**
+> **Topic:** System Design · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/availability-and-reliability)**
 
 ## Reliability vs Availability
 
@@ -180,6 +180,16 @@ When a system hits partial failure, degrade non-essential features instead of re
 - **E-commerce:** Recommendation engine down → show cached bestsellers; checkout still works.
 - **Video streaming:** Adaptive bitrate drops from 4K to 720p instead of buffering endlessly.
 - **Social feed:** Real-time ranking fails → serve chronological or cached feed entries.
+
+---
+
+## Common High-Availability Mistakes in Interviews & Production
+
+1. **Ignoring retry storms (missing jitter):** If 10,000 clients fail simultaneously and retry at *exactly* `1s, 2s, 4s`, they hammer the recovering service in synchronized waves — extending the outage! Always add **random jitter** to exponential backoff and cap max retries.
+2. **Untested backups & failover runbooks:** A backup you've never restored is only a hope. Schedule periodic restore drills and verify **RPO** (max acceptable data loss) and **RTO** (max acceptable recovery time) explicitly.
+3. **Health checks that check *too much*:** Making `/health` query every downstream microservice causes a single minor dependency blip to mark *all* healthy web pods down — triggering a total outage. Use shallow `/live` checks for restarts and careful `/ready` checks (see [Kubernetes Explained](/blog/kubernetes-explained)).
+4. **Confusing redundancy with disaster recovery:** Two replicas in the same rack or availability zone protect against a crashed server — *not* a region outage or accidental `DELETE` bug! Pair multi-AZ failover with off-site immutable backups.
+5. **Forgetting [latency](/blog/latency-vs-throughput) timeouts:** An unbounded HTTP call turns a slow downstream service into thread exhaustion on the caller — set strict **connect + read timeouts** on every network boundary.
 
 ## Key Takeaway
 

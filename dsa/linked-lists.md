@@ -1,7 +1,7 @@
 # Linked Lists — Singly and Doubly
 
 > Linked lists are the gateway to understanding pointers, dynamic memory, and how more complex data structures like stacks and queues are built.
-> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/linked-lists)**
+> **Topic:** DSA · **Read time:** 9 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/linked-lists)**
 
 ## What is a Linked List?
 
@@ -19,6 +19,9 @@ graph LR
     style NULL fill:#9ca3af,color:#fff
 ```
 
+
+
+**Java:**
 
 ```java
 class Node {
@@ -39,6 +42,24 @@ class LinkedList {
     }
 }
 ```
+
+**Python:**
+
+```python
+from __future__ import annotations
+
+
+class Node:
+    def __init__(self, val: int) -> None:
+        self.val: int = val
+        self.next: Node | None = None
+
+
+class LinkedList:
+    def __init__(self) -> None:
+        self.head: Node | None = None
+```
+
 
 ---
 
@@ -74,6 +95,9 @@ graph TD
 ## Core Operations
 
 ### Insert at head — O(1)
+
+**Java:**
+
 ```java
 public void prepend(int val) {
     Node node = new Node(val);
@@ -82,7 +106,20 @@ public void prepend(int val) {
 }
 ```
 
+**Python:**
+
+```python
+def prepend(self, val: int) -> None:
+    node = Node(val)
+    node.next = self.head
+    self.head = node
+```
+
+
 ### Insert at tail — O(n)
+
+**Java:**
+
 ```java
 public void append(int val) {
     Node node = new Node(val);
@@ -98,7 +135,25 @@ public void append(int val) {
 }
 ```
 
+**Python:**
+
+```python
+def append(self, val: int) -> None:
+    node = Node(val)
+    if self.head is None:
+        self.head = node
+        return
+    curr = self.head
+    while curr.next is not None:  # traverse to end
+        curr = curr.next
+    curr.next = node
+```
+
+
 ### Delete a value — O(n)
+
+**Java:**
+
 ```java
 public void delete(int val) {
     if (this.head == null) return;
@@ -116,6 +171,24 @@ public void delete(int val) {
     }
 }
 ```
+
+**Python:**
+
+```python
+def delete(self, val: int) -> None:
+    if self.head is None:
+        return
+    if self.head.val == val:
+        self.head = self.head.next
+        return
+    curr = self.head
+    while curr.next is not None:
+        if curr.next.val == val:
+            curr.next = curr.next.next  # skip the node
+            return
+        curr = curr.next
+```
+
 
 ---
 
@@ -135,6 +208,9 @@ public void delete(int val) {
 ## The Two Pointer Technique on Linked Lists
 
 ### Find middle node
+
+**Java:**
+
 ```java
 public Node findMiddle(Node head) {
     Node slow = head;
@@ -146,6 +222,19 @@ public Node findMiddle(Node head) {
     return slow;  // slow is at middle when fast reaches end
 }
 ```
+
+**Python:**
+
+```python
+def find_middle(head: Node | None) -> Node | None:
+    slow = head
+    fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next          # moves 1 step
+        fast = fast.next.next     # moves 2 steps
+    return slow  # slow is at middle when fast reaches end
+```
+
 
 
 ```mermaid
@@ -161,6 +250,9 @@ graph LR
 
 
 ### Detect cycle — Floyd's Algorithm
+
+**Java:**
+
 ```java
 public boolean hasCycle(Node head) {
     Node slow = head;
@@ -176,7 +268,25 @@ public boolean hasCycle(Node head) {
 }
 ```
 
+**Python:**
+
+```python
+def has_cycle(head: Node | None) -> bool:
+    slow = head
+    fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:  # they meet inside the cycle
+            return True
+    return False
+```
+
+
 ### Reverse a linked list
+
+**Java:**
+
 ```java
 public Node reverse(Node head) {
     Node prev = null;
@@ -190,6 +300,21 @@ public Node reverse(Node head) {
     return prev;  // new head
 }
 ```
+
+**Python:**
+
+```python
+def reverse(head: Node | None) -> Node | None:
+    prev: Node | None = None
+    curr = head
+    while curr is not None:
+        next_node = curr.next  # save next
+        curr.next = prev       # reverse pointer
+        prev = curr            # move prev forward
+        curr = next_node       # move curr forward
+    return prev  # new head
+```
+
 
 
 ```mermaid
@@ -212,6 +337,9 @@ graph LR
 LRU (Least Recently Used) cache combines a **hash map** + **doubly linked list**:
 - Hash map for O(1) lookup
 - Doubly linked list to track access order (most recent at head, evict from tail)
+
+
+**Java:**
 
 ```java
 import java.util.LinkedHashMap;
@@ -241,11 +369,40 @@ class LRUCache<K, V> extends LinkedHashMap<K, V> {
 }
 ```
 
+**Python:**
+
+```python
+from collections import OrderedDict
+
+
+class LRUCache:
+    def __init__(self, capacity: int) -> None:
+        self.capacity = capacity
+        self.cache: OrderedDict[int, int] = OrderedDict()
+
+    def get(self, key: int) -> int:
+        if key not in self.cache:
+            return -1
+        self.cache.move_to_end(key)  # mark as most recently used
+        return self.cache[key]
+
+    def put(self, key: int, value: int) -> None:
+        if key in self.cache:
+            self.cache.move_to_end(key)
+        self.cache[key] = value
+        if len(self.cache) > self.capacity:
+            self.cache.popitem(last=False)  # evict least recently used
+```
+
+
 ---
 
 ## The Dummy (Sentinel) Node Trick
 
 Most linked list bugs happen when modifying the **head** node (empty list, deleting the first element, merging two lists). Creating a throwaway **dummy node** before `head` eliminates every special case:
+
+
+**Java:**
 
 ```java
 public Node removeElements(Node head, int target) {
@@ -263,6 +420,23 @@ public Node removeElements(Node head, int target) {
     return dummy.next;
 }
 ```
+
+**Python:**
+
+```python
+def remove_elements(head: Node | None, target: int) -> Node | None:
+    dummy = Node(0)
+    dummy.next = head
+    curr = dummy
+
+    while curr.next is not None:
+        if curr.next.val == target:
+            curr.next = curr.next.next  # works even when deleting original head!
+        else:
+            curr = curr.next
+    return dummy.next
+```
+
 
 Use a dummy node by default for **merging sorted lists**, **removing the Nth node from the end**, **partitioning**, and **pairwise swapping**.
 

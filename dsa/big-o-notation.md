@@ -1,7 +1,7 @@
-# Big O Notation Explained: Time and Space Complexity for Coding Interviews
+# Big O Notation: Time & Space Complexity Guide
 
 > Master Big O notation for your next DSA interview. Learn how to calculate time and space complexity with clear examples of O(1), O(n), O(n²), and O(log n).
-> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/big-o-notation)**
+> **Topic:** DSA · **Read time:** 9 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/big-o-notation)**
 
 ## What is Big O Notation?
 
@@ -44,14 +44,28 @@ graph LR
 
 ### O(1) — Constant
 Runtime doesn't change regardless of input size.
+
+**Java:**
+
 ```java
 public int getFirst(int[] arr) {
     return arr[0];  // always one operation
 }
 ```
 
+**Python:**
+
+```python
+def get_first(arr: list[int]) -> int:
+    return arr[0]  # always one operation
+```
+
+
 ### O(log n) — Logarithmic
 Input is halved each step. Very efficient.
+
+**Java:**
+
 ```java
 public int binarySearch(int[] arr, int target) {
     int left = 0, right = arr.length - 1;
@@ -65,8 +79,28 @@ public int binarySearch(int[] arr, int target) {
 }
 ```
 
+**Python:**
+
+```python
+def binary_search(arr: list[int], target: int) -> int:
+    left, right = 0, len(arr) - 1
+    while left <= right:
+        mid = left + (right - left) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+    return -1
+```
+
+
 ### O(n) — Linear
 One operation per element.
+
+**Java:**
+
 ```java
 public int findMax(int[] arr) {
     int maxVal = arr[0];
@@ -79,15 +113,41 @@ public int findMax(int[] arr) {
 }
 ```
 
+**Python:**
+
+```python
+def find_max(arr: list[int]) -> int:
+    max_val = arr[0]
+    for num in arr:  # n iterations
+        if num > max_val:
+            max_val = num
+    return max_val
+```
+
+
 ### O(n log n) — Linearithmic
 Typical of efficient sorting algorithms.
+
+**Java:**
+
 ```java
 // Merge sort, heap sort, Java's Arrays.sort()
 Arrays.sort(arr);  // O(n log n)
 ```
 
+**Python:**
+
+```python
+# Merge sort, heap sort, Python's list.sort() (Timsort)
+arr.sort()  # O(n log n)
+```
+
+
 ### O(n²) — Quadratic
 Nested loops over the same input.
+
+**Java:**
+
 ```java
 public void bubbleSort(int[] arr) {
     for (int i = 0; i < arr.length; i++) {           // n
@@ -102,14 +162,39 @@ public void bubbleSort(int[] arr) {
 }
 ```
 
+**Python:**
+
+```python
+def bubble_sort(arr: list[int]) -> None:
+    n = len(arr)
+    for i in range(n):          # n
+        for j in range(n - 1):  # n
+            if arr[j] > arr[j + 1]:
+                arr[j], arr[j + 1] = arr[j + 1], arr[j]
+```
+
+
 ### O(2ⁿ) — Exponential
 Each step doubles the work. Avoid for large inputs.
+
+**Java:**
+
 ```java
 public int fibonacci(int n) {
     if (n <= 1) return n;
     return fibonacci(n - 1) + fibonacci(n - 2);  // two recursive calls each time
 }
 ```
+
+**Python:**
+
+```python
+def fibonacci(n: int) -> int:
+    if n <= 1:
+        return n
+    return fibonacci(n - 1) + fibonacci(n - 2)  # two recursive calls each time
+```
+
 
 ---
 
@@ -128,6 +213,9 @@ O(n + log n) → O(n)
 ```
 
 ### Rule 3 — Different inputs = different variables
+
+**Java:**
+
 ```java
 public void func(int[] a, int[] b) {
     for (int x : a) {   // O(a)
@@ -140,7 +228,22 @@ public void func(int[] a, int[] b) {
 // Total: O(a + b), NOT O(n)
 ```
 
+**Python:**
+
+```python
+def func(a: list[int], b: list[int]) -> None:
+    for x in a:  # O(a)
+        print(x)
+    for y in b:  # O(b)
+        print(y)
+# Total: O(a + b), NOT O(n)
+```
+
+
 ### Rule 4 — Nested loops multiply
+
+**Java:**
+
 ```java
 for (int i : arr) {      // O(n)
     for (int j : arr) {  // O(n)
@@ -149,11 +252,23 @@ for (int i : arr) {      // O(n)
 }
 ```
 
+**Python:**
+
+```python
+for i in arr:      # O(n)
+    for j in arr:  # O(n)
+        ...        # O(n²) total
+```
+
+
 ---
 
 ## Space Complexity
 
 Space complexity measures **extra memory** used (not counting the input itself).
+
+
+**Java:**
 
 ```java
 public int sumList(int[] arr) {
@@ -172,6 +287,24 @@ public List<Integer> doubleList(int[] arr) {
     return result;
 }
 ```
+
+**Python:**
+
+```python
+def sum_list(arr: list[int]) -> int:
+    total = 0  # O(1) space — just one variable
+    for n in arr:
+        total += n
+    return total
+
+
+def double_list(arr: list[int]) -> list[int]:
+    result: list[int] = []  # O(n) space — new list relative to input
+    for n in arr:
+        result.append(n * 2)
+    return result
+```
+
 
 ---
 
@@ -235,4 +368,4 @@ As a rough estimate, a typical interview judge executes **~10⁷ to 10⁸ simple
 
 ---
 
-📌 **Full visual guide & structured path:** [TechPaths — Big O Notation Explained: Time and Space Complexity for Coding Interviews](https://www.techpaths.dev/blog/big-o-notation) · [Browse Learning Paths](https://www.techpaths.dev/learn)
+📌 **Full visual guide & structured path:** [TechPaths — Big O Notation: Time & Space Complexity Guide](https://www.techpaths.dev/blog/big-o-notation) · [Browse Learning Paths](https://www.techpaths.dev/learn)

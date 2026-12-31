@@ -1,7 +1,7 @@
 # Binary Search — Beyond the Basics
 
 > Binary search is more than just searching a sorted array. It's a thinking pattern that applies to a huge range of problems.
-> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/binary-search)**
+> **Topic:** DSA · **Read time:** 9 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/binary-search)**
 
 ## What is Binary Search?
 
@@ -21,6 +21,9 @@ Time: **O(log n)** — 1 billion elements needs only ~30 comparisons.
 ---
 
 ## The Template
+
+
+**Java:**
 
 ```java
 public int binarySearch(int[] arr, int target) {
@@ -42,6 +45,26 @@ public int binarySearch(int[] arr, int target) {
 }
 ```
 
+**Python:**
+
+```python
+def binary_search(arr: list[int], target: int) -> int:
+    left, right = 0, len(arr) - 1
+
+    while left <= right:
+        mid = left + (right - left) // 2  # avoids overflow in fixed-width languages
+
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            left = mid + 1   # target is in right half
+        else:
+            right = mid - 1  # target is in left half
+
+    return -1  # not found
+```
+
+
 
 ```mermaid
 graph TD
@@ -58,6 +81,9 @@ graph TD
 ## Finding Boundaries
 
 ### First occurrence of target
+
+**Java:**
+
 ```java
 public int firstOccurrence(int[] arr, int target) {
     int left = 0, right = arr.length - 1;
@@ -78,7 +104,31 @@ public int firstOccurrence(int[] arr, int target) {
 }
 ```
 
+**Python:**
+
+```python
+def first_occurrence(arr: list[int], target: int) -> int:
+    left, right = 0, len(arr) - 1
+    result = -1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+        if arr[mid] == target:
+            result = mid
+            right = mid - 1  # keep searching left
+        elif arr[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return result
+```
+
+
 ### Last occurrence of target
+
+**Java:**
+
 ```java
 public int lastOccurrence(int[] arr, int target) {
     int left = 0, right = arr.length - 1;
@@ -99,6 +149,27 @@ public int lastOccurrence(int[] arr, int target) {
 }
 ```
 
+**Python:**
+
+```python
+def last_occurrence(arr: list[int], target: int) -> int:
+    left, right = 0, len(arr) - 1
+    result = -1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+        if arr[mid] == target:
+            result = mid
+            left = mid + 1   # keep searching right
+        elif arr[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return result
+```
+
+
 ---
 
 ## Binary Search on the Answer
@@ -106,6 +177,9 @@ public int lastOccurrence(int[] arr, int target) {
 This is the most powerful pattern — **binary search on a value range**, not an array index.
 
 ### Minimum capacity to ship packages in D days
+
+**Java:**
+
 ```java
 public int shipWithinDays(int[] weights, int days) {
     // Binary search on capacity (answer range)
@@ -140,6 +214,35 @@ private boolean canShip(int[] weights, int days, int capacity) {
 }
 ```
 
+**Python:**
+
+```python
+def ship_within_days(weights: list[int], days: int) -> int:
+    # Binary search on capacity (answer range)
+    left = max(weights, default=0)  # minimum possible capacity
+    right = sum(weights)            # maximum possible capacity
+
+    while left < right:
+        mid = left + (right - left) // 2
+        if _can_ship(weights, days, mid):
+            right = mid      # try smaller capacity
+        else:
+            left = mid + 1   # need more capacity
+
+    return left
+
+
+def _can_ship(weights: list[int], days: int, capacity: int) -> bool:
+    days_needed, current = 1, 0
+    for w in weights:
+        if current + w > capacity:
+            days_needed += 1
+            current = 0
+        current += w
+    return days_needed <= days
+```
+
+
 
 ```mermaid
 graph LR
@@ -155,6 +258,9 @@ graph LR
 ---
 
 ## Search in Rotated Sorted Array
+
+
+**Java:**
 
 ```java
 public int searchRotated(int[] arr, int target) {
@@ -186,6 +292,34 @@ public int searchRotated(int[] arr, int target) {
     return -1;
 }
 ```
+
+**Python:**
+
+```python
+def search_rotated(arr: list[int], target: int) -> int:
+    left, right = 0, len(arr) - 1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+        if arr[mid] == target:
+            return mid
+
+        # Left half is sorted
+        if arr[left] <= arr[mid]:
+            if arr[left] <= target < arr[mid]:
+                right = mid - 1
+            else:
+                left = mid + 1
+        # Right half is sorted
+        else:
+            if arr[mid] < target <= arr[right]:
+                left = mid + 1
+            else:
+                right = mid - 1
+
+    return -1
+```
+
 
 ---
 

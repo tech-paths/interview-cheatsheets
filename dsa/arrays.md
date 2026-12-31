@@ -1,16 +1,27 @@
 # Arrays — The Foundation of Data Structures
 
 > Arrays are the most fundamental data structure. Master them and you'll solve 40% of coding interview problems.
-> **Topic:** DSA · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/arrays)**
+> **Topic:** DSA · **Read time:** 8 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/arrays)**
 
 ## What is an Array?
 
 An array is a **contiguous block of memory** storing elements of the same type, accessed by index.
 
+
+**Java:**
+
 ```java
 int[] arr = {10, 20, 30, 40, 50};
 //           0    1   2   3   4   ← indices
 ```
+
+**Python:**
+
+```python
+arr = [10, 20, 30, 40, 50]
+#       0   1   2   3   4   ← indices
+```
+
 
 Because elements are stored contiguously, accessing any element by index is **O(1)** — the CPU can jump directly to `base_address + index * element_size`.
 
@@ -38,11 +49,24 @@ graph TD
 
 
 ### Access — O(1)
+
+**Java:**
+
 ```java
 arr[2];   // direct access, always instant
 ```
 
+**Python:**
+
+```python
+arr[2]  # direct access, always instant
+```
+
+
 ### Search — O(n)
+
+**Java:**
+
 ```java
 public int linearSearch(int[] arr, int target) {
     for (int i = 0; i < arr.length; i++) {
@@ -54,17 +78,48 @@ public int linearSearch(int[] arr, int target) {
 }
 ```
 
+**Python:**
+
+```python
+def linear_search(arr: list[int], target: int) -> int:
+    for i, val in enumerate(arr):
+        if val == target:
+            return i
+    return -1
+```
+
+
 ### Insert at middle — O(n)
 Inserting shifts all elements to the right.
+
+**Java:**
+
 ```java
 list.add(2, 99);  // shifts list.get(2), list.get(3)... right
 ```
 
+**Python:**
+
+```python
+arr.insert(2, 99)  # shifts arr[2], arr[3]... right
+```
+
+
 ### Delete at middle — O(n)
 Deleting shifts all elements to the left.
+
+**Java:**
+
 ```java
 list.remove(2);  // shifts list.get(3), list.get(4)... left
 ```
+
+**Python:**
+
+```python
+arr.pop(2)  # shifts arr[3], arr[4]... left
+```
+
 
 ---
 
@@ -97,6 +152,9 @@ Dynamic arrays (Python lists, Java ArrayList) **double in size** when full — t
 Two pointers is used in ~30% of array interview problems.
 
 ### Pattern 1 — Opposite ends
+
+**Java:**
+
 ```java
 public int[] twoSumSorted(int[] arr, int target) {
     int left = 0, right = arr.length - 1;
@@ -114,7 +172,27 @@ public int[] twoSumSorted(int[] arr, int target) {
 }
 ```
 
+**Python:**
+
+```python
+def two_sum_sorted(arr: list[int], target: int) -> list[int]:
+    left, right = 0, len(arr) - 1
+    while left < right:
+        total = arr[left] + arr[right]
+        if total == target:
+            return [left, right]
+        if total < target:
+            left += 1
+        else:
+            right -= 1
+    return []
+```
+
+
 ### Pattern 2 — Fast and slow (Floyd's)
+
+**Java:**
+
 ```java
 public int removeDuplicates(int[] arr) {
     if (arr.length == 0) return 0;
@@ -129,9 +207,27 @@ public int removeDuplicates(int[] arr) {
 }
 ```
 
+**Python:**
+
+```python
+def remove_duplicates(arr: list[int]) -> int:
+    if not arr:
+        return 0
+    slow = 0
+    for fast in range(1, len(arr)):
+        if arr[fast] != arr[slow]:
+            slow += 1
+            arr[slow] = arr[fast]
+    return slow + 1
+```
+
+
 ---
 
 ## Sliding Window — Second Most Important Pattern
+
+
+**Java:**
 
 ```java
 public int maxSumSubarray(int[] arr, int k) {
@@ -151,6 +247,22 @@ public int maxSumSubarray(int[] arr, int k) {
 }
 ```
 
+**Python:**
+
+```python
+def max_sum_subarray(arr: list[int], k: int) -> int:
+    # Find max sum of any subarray of size k
+    window_sum = sum(arr[:k])
+    max_sum = window_sum
+
+    for i in range(k, len(arr)):
+        window_sum += arr[i] - arr[i - k]  # slide window
+        max_sum = max(max_sum, window_sum)
+
+    return max_sum
+```
+
+
 
 ```mermaid
 graph LR
@@ -167,6 +279,9 @@ graph LR
 
 ## Prefix Sum — O(1) Range Queries
 
+
+**Java:**
+
 ```java
 public int[] buildPrefix(int[] arr) {
     int[] prefix = new int[arr.length + 1];
@@ -180,6 +295,20 @@ public int rangeSum(int[] prefix, int left, int right) {
     return prefix[right + 1] - prefix[left];  // O(1) query!
 }
 ```
+
+**Python:**
+
+```python
+def build_prefix(arr: list[int]) -> list[int]:
+    prefix = [0] * (len(arr) + 1)
+    for i, val in enumerate(arr):
+        prefix[i + 1] = prefix[i] + val
+    return prefix
+
+def range_sum(prefix: list[int], left: int, right: int) -> int:
+    return prefix[right + 1] - prefix[left]  # O(1) query!
+```
+
 
 ---
 
@@ -197,6 +326,9 @@ public int rangeSum(int[] prefix, int left, int right) {
 
 ## Kadane's Algorithm — Max Subarray
 
+
+**Java:**
+
 ```java
 public int maxSubarray(int[] arr) {
     int maxSum = arr[0];
@@ -208,6 +340,18 @@ public int maxSubarray(int[] arr) {
     return maxSum;
 }
 ```
+
+**Python:**
+
+```python
+def max_subarray(arr: list[int]) -> int:
+    max_sum = current_sum = arr[0]
+    for num in arr[1:]:
+        current_sum = max(num, current_sum + num)
+        max_sum = max(max_sum, current_sum)
+    return max_sum
+```
+
 
 ---
 

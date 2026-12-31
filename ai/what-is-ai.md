@@ -1,7 +1,7 @@
 # What is Artificial Intelligence?
 
 > A clear, no-hype explanation of what AI actually is, how it works, and why it matters for every software engineer today.
-> **Topic:** AI / ML · **Read time:** 5 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/what-is-ai)**
+> **Topic:** AI / ML · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/what-is-ai)**
 
 ## The Simple Definition
 
@@ -142,6 +142,30 @@ AI is no longer confined to research labs — it is now a standard layer in mode
 - **System design:** Modern architecture interviews increasingly expect you to reason about AI API latency, caching, evals, and fallbacks.
 
 You do not need a PhD to ship reliable AI features — you need to understand **how models fail, how to structure prompts and schemas, and how to wrap probabilistic models inside deterministic engineering**.
+
+---
+
+## Practical Decision Guide: When Should You Actually Use AI?
+
+Before wiring an LLM or ML model into a product, run this quick sanity check — **deterministic code still wins** when rules are exact:
+
+| Problem Type | Best Approach | Why |
+|---|---|---|
+| Exact tax/billing math, validation, filtering | Plain code / SQL | 100% deterministic, microsecond speed, zero hallucination |
+| Tabular prediction (churn, fraud, pricing) | Traditional ML (XGBoost / Logistic Reg) | Fast, cheap, interpretable ([Learning Types](/blog/ml-learning-types)) |
+| Unstructured text extraction / classification | Small LLM + [Structured Outputs](/blog/structured-outputs-json-mode) | Low token cost, typed JSON contract |
+| Q&A over private or changing docs | [RAG Explained](/blog/rag-explained) + [Vector Search](/blog/embeddings-vector-search) | Grounded answers with citations, no retraining |
+| Multi-step research or API workflows | LLM + [Function Calling & Tool Use](/blog/function-calling-tool-use) | Lets deterministic backend tools do the real actions |
+
+---
+
+## How Modern AI Apps Evaluate Quality (Not Just "Vibes")
+
+Traditional software passes unit tests (`assertEquals(4, add(2, 2))`). AI software is **probabilistic** — so reliable teams ship with a **3-layer evaluation habit**:
+
+1. **Golden test set (offline evals):** Keep 30–100 realistic inputs with expected outputs or rubrics and re-run them every time you change a prompt, chunk size, or model version.
+2. **Deterministic guardrails:** Enforce schema checks ([Structured Outputs](/blog/structured-outputs-json-mode)), citation checks, and regex/policy filters before showing output to users.
+3. **Production monitoring:** Track thumbs up/down, fallback rate, latency (TTFT), and cost per request — silently drifting prompts break trust faster than crashes.
 
 ## Key Takeaway
 

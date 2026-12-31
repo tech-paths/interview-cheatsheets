@@ -1,4 +1,4 @@
-# What is Cloud Computing?
+# What is Cloud Computing? — Models, Regions & Architecture
 
 > Cloud computing is the foundation of modern software infrastructure. Learn what it is, why it exists, and how it changed the way we build software.
 > **Topic:** Cloud & DevOps · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/what-is-cloud-computing)**
@@ -213,4 +213,4 @@ The cloud makes scaling effortless — which also makes **accidental bills** eff
 
 ---
 
-📌 **Full visual guide & structured path:** [TechPaths — What is Cloud Computing?](https://www.techpaths.dev/blog/what-is-cloud-computing) · [Browse Learning Paths](https://www.techpaths.dev/learn)
+📌 **Full visual guide & structured path:** [TechPaths — What is Cloud Computing? — Models, Regions & Architecture](https://www.techpaths.dev/blog/what-is-cloud-computing) · [Browse Learning Paths](https://www.techpaths.dev/learn)

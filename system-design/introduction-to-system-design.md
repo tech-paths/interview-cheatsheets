@@ -1,6 +1,6 @@
-# System Design Interview Basics: A Beginner's Guide to Architecture
+# System Design Basics: A Beginner's Guide to Architecture
 
-> Master the core building blocks of system design. Learn horizontal vs vertical scaling, load balancing, and everything you need to ace your next engineering interview.
+> Master the core building blocks of system design — scaling, load balancing, caching, and reliability — to ace engineering interviews.
 > **Topic:** System Design · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/introduction-to-system-design)**
 
 ## What is System Design?
@@ -128,4 +128,4 @@ Great system design is disciplined trade-off management, not memorizing a giant 
 
 ---
 
-📌 **Full visual guide & structured path:** [TechPaths — System Design Interview Basics: A Beginner's Guide to Architecture](https://www.techpaths.dev/blog/introduction-to-system-design) · [Browse Learning Paths](https://www.techpaths.dev/learn)
+📌 **Full visual guide & structured path:** [TechPaths — System Design Basics: A Beginner's Guide to Architecture](https://www.techpaths.dev/blog/introduction-to-system-design) · [Browse Learning Paths](https://www.techpaths.dev/learn)

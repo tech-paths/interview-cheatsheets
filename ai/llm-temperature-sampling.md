@@ -163,6 +163,18 @@ Also note a **modern exception**: reasoning models (such as `o1` / `o3`-class mo
 - **`frequency_penalty` / `presence_penalty`:** Slightly penalize already-used tokens so long generations don't loop on favorite phrases (leave at `0` for code, where repeating variable names is mandatory!).
 - **`seed`:** Helps reproduce outputs during evals and debugging, though still treat it as *best-effort* across hosted GPU batches.
 
+---
+
+## Common Sampling Mistakes (And Quick Debugging Fixes)
+
+| Symptom in Production | Likely Cause | Fix |
+|---|---|---|
+| JSON breaks or invents extra keys | Temperature too high (`0.7+`) | Drop to `0` + enable [Structured Outputs](/blog/structured-outputs-json-mode) |
+| RAG bot invents facts outside docs | Weak grounding (high `T` makes it worse) | Drop to `0–0.2` + add explicit escape hatch in [system prompt](/blog/prompt-design-system-prompts) + improve retrieval ([RAG Explained](/blog/rag-explained)) |
+| Output loops the same sentence repeatedly | Greedy decoding (`T=0`) on long open-ended text | Raise `T` slightly (`0.3–0.5`) or add small `frequency_penalty` (`0.1–0.3`) |
+| Responses suddenly feel gibberish | Both high `temperature` (`>1.3`) *and* `top_p=1.0` | Lower `temperature` below `1.0` or add `top_p=0.9` safety net |
+| API rejects `temperature` parameter | Using a reasoning model | Remove `temperature`/`top_p` and tune reasoning effort instead |
+
 ## Key Takeaway
 
 - LLMs sample from a probability distribution — **temperature** rescales confidence, **top-p** trims the unlikely tail, and **top-k** caps candidate count.

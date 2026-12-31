@@ -1,6 +1,6 @@
 # RAG Explained — Retrieval Augmented Generation
 
-> How Retrieval Augmented Generation (RAG) connects LLMs to your private, up-to-date data. Learn the full ingestion and query pipeline, RAG vs fine-tuning vs long context, failure modes, and production architecture.
+> How RAG connects LLMs to private, up-to-date data. Learn the ingestion and query pipeline, RAG vs fine-tuning, failure modes, and architecture.
 > **Topic:** AI / ML · **Read time:** 8 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/rag-explained)**
 
 ## Why Pure LLMs Fall Short in Production

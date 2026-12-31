@@ -1,6 +1,6 @@
 # Top 10 Data Structures for Coding Interviews
 
-> A visual, interview-focused guide to the 10 data structures every software engineer must know — with a selection flowchart, Big-O cheat sheet, problem triggers, and study order.
+> Visual guide to the 10 data structures every engineer must know — with a selection flowchart, Big-O cheat sheet, triggers, and study order.
 > **Topic:** DSA · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/top-data-structures-interviews)**
 
 ## Why Picking the Right Data Structure Wins the Interview

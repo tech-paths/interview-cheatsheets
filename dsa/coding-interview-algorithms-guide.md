@@ -1,6 +1,6 @@
 # Algorithms for Coding Interviews — Complete Pattern Guide
 
-> Master the core algorithm patterns that solve the vast majority of coding interview problems — with a constraint-to-complexity cheat sheet, decision flowchart, and links to every deep dive.
+> Master the 9 core coding interview algorithm patterns with a constraint-to-complexity cheat sheet, decision flowchart, and deep-dive links.
 > **Topic:** DSA · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/coding-interview-algorithms-guide)**
 
 ## Stop Memorizing 500 Solutions — Learn 9 Patterns

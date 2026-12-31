@@ -1,6 +1,6 @@
 # IaaS vs PaaS vs SaaS Explained
 
-> IaaS, PaaS, and SaaS are the three layers of cloud services. Understanding the difference helps you choose the right tool and have better architecture conversations.
+> Compare IaaS, PaaS, and SaaS cloud service layers — what you manage, real examples, costs, and how to pick the right model for your architecture.
 > **Topic:** Cloud & DevOps · **Read time:** 6 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/iaas-paas-saas)**
 
 ## The Pizza Analogy

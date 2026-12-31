@@ -1,4 +1,4 @@
-# ACID vs BASE
+# ACID vs BASE — Database Consistency Models Explained
 
 > ACID and BASE are two opposing models for database transactions. Learn what each guarantees, where they apply, and how to choose between them.
 > **Topic:** System Design · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/acid-vs-base)**
@@ -201,4 +201,4 @@ Compare relational and non-relational trade-offs in [SQL vs NoSQL](/blog/sql-vs-
 
 ---
 
-📌 **Full visual guide & structured path:** [TechPaths — ACID vs BASE](https://www.techpaths.dev/blog/acid-vs-base) · [Browse Learning Paths](https://www.techpaths.dev/learn)
+📌 **Full visual guide & structured path:** [TechPaths — ACID vs BASE — Database Consistency Models Explained](https://www.techpaths.dev/blog/acid-vs-base) · [Browse Learning Paths](https://www.techpaths.dev/learn)

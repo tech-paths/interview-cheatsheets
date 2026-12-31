@@ -1,7 +1,7 @@
 # Sorting Algorithms — Bubble to Quick Sort
 
 > Every developer should understand sorting algorithms — not just to use them, but to understand the trade-offs that apply to all algorithm design.
-> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/sorting-algorithms)**
+> **Topic:** DSA · **Read time:** 9 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/sorting-algorithms)**
 
 ## Why Learn Sorting Algorithms?
 
@@ -29,6 +29,9 @@ You'll rarely implement sorting from scratch — every language has a built-in. 
 
 Repeatedly swap adjacent elements if they're in the wrong order.
 
+
+**Java:**
+
 ```java
 public void bubbleSort(int[] arr) {
     int n = arr.length;
@@ -49,9 +52,28 @@ public void bubbleSort(int[] arr) {
 }
 ```
 
+**Python:**
+
+```python
+def bubble_sort(arr: list[int]) -> None:
+    n = len(arr)
+    for i in range(n):
+        swapped = False
+        for j in range(n - i - 1):
+            if arr[j] > arr[j + 1]:
+                arr[j], arr[j + 1] = arr[j + 1], arr[j]
+                swapped = True
+        if not swapped:
+            break  # already sorted — O(n) best case
+```
+
+
 ---
 
 ## Insertion Sort — O(n²) but great for small/nearly sorted arrays
+
+
+**Java:**
 
 ```java
 public void insertionSort(int[] arr) {
@@ -66,6 +88,20 @@ public void insertionSort(int[] arr) {
     }
 }
 ```
+
+**Python:**
+
+```python
+def insertion_sort(arr: list[int]) -> None:
+    for i in range(1, len(arr)):
+        key = arr[i]
+        j = i - 1
+        while j >= 0 and arr[j] > key:
+            arr[j + 1] = arr[j]  # shift right
+            j -= 1
+        arr[j + 1] = key         # insert in correct position
+```
+
 
 Java's object sorting uses Timsort, which falls back to insertion sort for small subarrays — that's why it's worth knowing.
 
@@ -88,6 +124,9 @@ graph TD
     style J fill:#10b981,color:#fff
 ```
 
+
+
+**Java:**
 
 ```java
 public void mergeSort(int[] arr) {
@@ -122,9 +161,49 @@ private void merge(int[] arr, int[] left, int[] right) {
 }
 ```
 
+**Python:**
+
+```python
+def merge_sort(arr: list[int]) -> None:
+    if len(arr) <= 1:
+        return
+
+    mid = len(arr) // 2
+    left = arr[:mid]
+    right = arr[mid:]
+
+    merge_sort(left)
+    merge_sort(right)
+    _merge(arr, left, right)
+
+
+def _merge(arr: list[int], left: list[int], right: list[int]) -> None:
+    i = j = k = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            arr[k] = left[i]
+            i += 1
+        else:
+            arr[k] = right[j]
+            j += 1
+        k += 1
+    while i < len(left):
+        arr[k] = left[i]
+        i += 1
+        k += 1
+    while j < len(right):
+        arr[k] = right[j]
+        j += 1
+        k += 1
+```
+
+
 ---
 
 ## Quick Sort — O(n log n) average, fastest in practice
+
+
+**Java:**
 
 ```java
 public void quickSort(int[] arr, int low, int high) {
@@ -152,6 +231,28 @@ private int partition(int[] arr, int low, int high) {
     return i + 1;
 }
 ```
+
+**Python:**
+
+```python
+def quick_sort(arr: list[int], low: int, high: int) -> None:
+    if low < high:
+        pivot_idx = _partition(arr, low, high)
+        quick_sort(arr, low, pivot_idx - 1)
+        quick_sort(arr, pivot_idx + 1, high)
+
+
+def _partition(arr: list[int], low: int, high: int) -> int:
+    pivot = arr[high]
+    i = low - 1
+    for j in range(low, high):
+        if arr[j] <= pivot:
+            i += 1
+            arr[i], arr[j] = arr[j], arr[i]
+    arr[i + 1], arr[high] = arr[high], arr[i + 1]
+    return i + 1
+```
+
 
 
 ```mermaid
@@ -197,6 +298,9 @@ graph TD
 
 When values are in a known range, you can sort in linear time:
 
+
+**Java:**
+
 ```java
 public void countingSort(int[] arr, int maxVal) {
     int[] count = new int[maxVal + 1];
@@ -212,6 +316,21 @@ public void countingSort(int[] arr, int maxVal) {
     }
 }
 ```
+
+**Python:**
+
+```python
+def counting_sort(arr: list[int], max_val: int) -> None:
+    count = [0] * (max_val + 1)
+    for num in arr:
+        count[num] += 1
+    index = 0
+    for val, freq in enumerate(count):
+        for _ in range(freq):
+            arr[index] = val
+            index += 1
+```
+
 
 ---
 

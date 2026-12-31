@@ -1,7 +1,7 @@
 # Recursion — Think Like a Computer
 
 > Recursion is one of the hardest concepts to grasp but once it clicks, it unlocks trees, graphs, dynamic programming and more.
-> **Topic:** DSA · **Read time:** 7 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/recursion)**
+> **Topic:** DSA · **Read time:** 10 min read · **[Interactive version on TechPaths →](https://www.techpaths.dev/blog/recursion)**
 
 ## What is Recursion?
 
@@ -10,6 +10,9 @@ Recursion is when a function **calls itself** to solve a smaller version of the 
 Every recursive solution has two parts:
 1. **Base case** — when to stop
 2. **Recursive case** — break the problem down and call self
+
+
+**Java:**
 
 ```java
 public void countdown(int n) {
@@ -21,6 +24,18 @@ public void countdown(int n) {
     countdown(n - 1);    // recursive case
 }
 ```
+
+**Python:**
+
+```python
+def countdown(n: int) -> None:
+    if n <= 0:  # base case
+        print("Done!")
+        return
+    print(n)
+    countdown(n - 1)  # recursive case
+```
+
 
 ---
 
@@ -45,6 +60,9 @@ sequenceDiagram
 ```
 
 
+
+**Java:**
+
 ```java
 public int factorial(int n) {
     if (n == 0) return 1;        // base case
@@ -57,6 +75,22 @@ public int factorial(int n) {
 // = 3 * 2 * 1 * factorial(0)
 // = 3 * 2 * 1 * 1 = 6
 ```
+
+**Python:**
+
+```python
+def factorial(n: int) -> int:
+    if n == 0:
+        return 1  # base case
+    return n * factorial(n - 1)  # recursive case
+
+# factorial(3)
+# = 3 * factorial(2)
+# = 3 * 2 * factorial(1)
+# = 3 * 2 * 1 * factorial(0)
+# = 3 * 2 * 1 * 1 = 6
+```
+
 
 ---
 
@@ -73,12 +107,25 @@ Violate any of these and you get infinite recursion → stack overflow.
 ## Fibonacci — Naive vs Optimized
 
 ### Naive — O(2ⁿ)
+
+**Java:**
+
 ```java
 public int fib(int n) {
     if (n <= 1) return n;
     return fib(n - 1) + fib(n - 2);
 }
 ```
+
+**Python:**
+
+```python
+def fib(n: int) -> int:
+    if n <= 1:
+        return n
+    return fib(n - 1) + fib(n - 2)
+```
+
 
 
 ```mermaid
@@ -97,6 +144,9 @@ graph TD
 The red nodes are **recalculated** — massive waste.
 
 ### Memoized — O(n)
+
+**Java:**
+
 ```java
 public int fib(int n) {
     return fibMemo(n, new HashMap<>());
@@ -112,12 +162,33 @@ private int fibMemo(int n, Map<Integer, Integer> memo) {
 }
 ```
 
+**Python:**
+
+```python
+def fib(n: int) -> int:
+    def fib_memo(k: int, memo: dict[int, int]) -> int:
+        if k in memo:
+            return memo[k]
+        if k <= 1:
+            return k
+
+        result = fib_memo(k - 1, memo) + fib_memo(k - 2, memo)
+        memo[k] = result
+        return result
+
+    return fib_memo(n, {})
+```
+
+
 ---
 
 ## Recursion Patterns
 
 ### Pattern 1 — Divide and Conquer
 Split problem in half each time.
+
+**Java:**
+
 ```java
 public void mergeSort(int[] arr, int left, int right) {
     if (left >= right) return;
@@ -128,7 +199,23 @@ public void mergeSort(int[] arr, int left, int right) {
 }
 ```
 
+**Python:**
+
+```python
+def merge_sort(arr: list[int], left: int, right: int) -> None:
+    if left >= right:
+        return
+    mid = left + (right - left) // 2
+    merge_sort(arr, left, mid)       # sort left half
+    merge_sort(arr, mid + 1, right)  # sort right half
+    merge(arr, left, mid, right)     # combine
+```
+
+
 ### Pattern 2 — Tree Traversal
+
+**Java:**
+
 ```java
 public void inorder(TreeNode node) {
     if (node == null) return;     // base case
@@ -138,8 +225,23 @@ public void inorder(TreeNode node) {
 }
 ```
 
+**Python:**
+
+```python
+def inorder(node: TreeNode | None) -> None:
+    if node is None:
+        return  # base case
+    inorder(node.left)   # left subtree
+    print(node.val)      # process
+    inorder(node.right)  # right subtree
+```
+
+
 ### Pattern 3 — Backtracking
 Try all possibilities, undo if wrong.
+
+**Java:**
+
 ```java
 public void permutations(int[] arr, List<Integer> current, boolean[] used) {
     if (current.size() == arr.length) {
@@ -157,6 +259,23 @@ public void permutations(int[] arr, List<Integer> current, boolean[] used) {
     }
 }
 ```
+
+**Python:**
+
+```python
+def permutations(arr: list[int], current: list[int], used: list[bool]) -> None:
+    if len(current) == len(arr):
+        print(current)
+        return
+    for i in range(len(arr)):
+        if not used[i]:
+            used[i] = True
+            current.append(arr[i])  # choose
+            permutations(arr, current, used)
+            current.pop()           # undo (backtrack)
+            used[i] = False
+```
+
 
 ---
 
@@ -190,6 +309,9 @@ graph LR
 
 When the recursive call is the **last operation**, some languages optimize it to avoid stack growth.
 
+
+**Java:**
+
 ```java
 // Not tail recursive — multiplication happens after return
 public int factorial(int n) {
@@ -203,6 +325,24 @@ public int factorialTail(int n, int acc) {
     return factorialTail(n - 1, n * acc); // last operation is the call
 }
 ```
+
+**Python:**
+
+```python
+# Not tail recursive — multiplication happens after return
+def factorial(n: int) -> int:
+    if n == 0:
+        return 1
+    return n * factorial(n - 1)  # multiply after recursive call
+
+
+# Tail recursive — accumulator carries the result
+def factorial_tail(n: int, acc: int = 1) -> int:
+    if n == 0:
+        return acc
+    return factorial_tail(n - 1, n * acc)  # last operation is the call
+```
+
 
 Java and Python don't optimize tail recursion, but languages like Scala, Haskell, and Kotlin do.
 
@@ -232,6 +372,9 @@ Notice the key distinction: naive `fib(n)` takes **exponential time** because it
 
 Whenever a tree or linked list can grow very deep (say 100,000+ nodes), Java can hit `StackOverflowError` because the default JVM thread stack is limited (typically ~1 MB). You can convert **any** recursion to iteration by moving the implicit call stack onto the heap with an explicit [stack](/blog/stacks).
 
+
+**Java:**
+
 ```java
 // Iterative inorder traversal — identical order to recursive inorder()
 public List<Integer> inorderIterative(TreeNode root) {
@@ -252,6 +395,27 @@ public List<Integer> inorderIterative(TreeNode root) {
     return result;
 }
 ```
+
+**Python:**
+
+```python
+# Iterative inorder traversal — identical order to recursive inorder()
+def inorder_iterative(root: TreeNode | None) -> list[int]:
+    result: list[int] = []
+    stack: list[TreeNode] = []
+    curr = root
+
+    while curr is not None or stack:
+        while curr is not None:
+            stack.append(curr)  # mimic descending into left subtree
+            curr = curr.left
+        curr = stack.pop()      # process current node
+        result.append(curr.val)
+        curr = curr.right       # move to right subtree
+
+    return result
+```
+
 
 Both versions run in **O(n) time** and **O(h) space** (where `h` is tree height), except the iterative version stores frames on the heap instead of the fixed JVM thread stack — making it safe for skewed trees of any size.
 
